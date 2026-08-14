@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * Unit validation checked the 'FromBase' formula twice and never validated the 'ToBase' formula
 * ClearRegistration did not clear the metric values of the unregistered items
 * Registering a null item threw a NullReferenceException instead of an ArgumentNullException
+* Truncating a label threw an exception if the maximum allowed length was less than 4 characters
 
 ## 1.1.1 - 2026-02-10
 
