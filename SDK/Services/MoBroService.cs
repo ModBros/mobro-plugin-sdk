@@ -110,6 +110,7 @@ public sealed class MoBroService : IMoBroService
   public void ClearRegistration()
   {
     _items.Clear();
+    _metricValues.Clear();
     _logger.LogInformation("Cleared all registrations");
   }
 
