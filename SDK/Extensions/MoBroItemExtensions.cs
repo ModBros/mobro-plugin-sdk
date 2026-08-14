@@ -238,7 +238,7 @@ internal static class MoBroItemExtensions
         $"Invalid 'FromBase' formula for Unit of metric type {typeId}");
     }
 
-    if (string.IsNullOrWhiteSpace(unit.ToBaseFormula) || !unit.FromBaseFormula.Contains('x'))
+    if (string.IsNullOrWhiteSpace(unit.ToBaseFormula) || !unit.ToBaseFormula.Contains('x'))
     {
       throw new MoBroItemValidationException(typeId, nameof(unit.ToBaseFormula),
         $"Invalid 'ToBase' formula for Unit of metric type {typeId}");
