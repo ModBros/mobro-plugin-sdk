@@ -47,7 +47,8 @@ public sealed class MoBroService : IMoBroService
   /// <inheritdoc />
   public void Register(IMoBroItem item)
   {
-    _items[item.Id] = Guard.Against.Null(item)
+    Guard.Against.Null(item);
+    _items[item.Id] = item
       .TruncateLabels()
       .Validate(this);
 
