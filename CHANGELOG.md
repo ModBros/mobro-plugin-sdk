@@ -21,6 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 * Extended unit test coverage (services, settings, item and metric value validation, plugin wrapper)
+* Updated dependencies
 
 ## 1.1.1 - 2026-02-10
 
@@ -37,7 +38,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 * Set target to net10.0
-* Updated dependencies 
+ * Updated dependencies 
 
 ## 1.0.3 - 2025-06-12 
 
