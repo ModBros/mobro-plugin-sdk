@@ -48,14 +48,31 @@ public class MetricValueConverter : JsonConverter<MetricValue>
               timestamp = reader.GetDateTimeOffset();
               break;
             case "Value":
-              value = reader.TokenType switch
+              switch (reader.TokenType)
               {
-                JsonTokenType.False => false,
-                JsonTokenType.True => true,
-                JsonTokenType.String => reader.GetString(),
-                JsonTokenType.Number => reader.GetDouble(),
-                _ => null
-              };
+                case JsonTokenType.False:
+                  value = false;
+                  break;
+                case JsonTokenType.True:
+                  value = true;
+                  break;
+                case JsonTokenType.String:
+                  value = reader.GetString();
+                  break;
+                case JsonTokenType.Number:
+                  value = reader.GetDouble();
+                  break;
+                default:
+                  // not a scalar value (object, array, null,...) => skip the entire sub-tree
+                  value = null;
+                  reader.Skip();
+                  break;
+              }
+
+              break;
+            default:
+              // unknown property => skip the entire sub-tree
+              reader.Skip();
               break;
           }
 
