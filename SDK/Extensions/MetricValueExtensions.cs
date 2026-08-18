@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Globalization;
 using System.Text.RegularExpressions;
 using MoBro.Plugin.SDK.Enums;
@@ -36,7 +36,7 @@ internal static class MetricValueExtensions
     }
 
     // check whether metric is registered
-    if (!mobroService.TryGet(metricValue.Id, out Metric metric))
+    if (!mobroService.TryGet<Metric>(metricValue.Id, out var metric))
     {
       throw new MetricValueValidationException(metricValue.Id,
         $"Unexpected metric value. Metric with id {metricValue.Id} not registered");
@@ -44,7 +44,7 @@ internal static class MetricValueExtensions
 
     // get ValueType of metric
     MetricValueType valueType;
-    if (mobroService.TryGet(metric.TypeId, out MetricType type))
+    if (mobroService.TryGet<MetricType>(metric.TypeId, out var type))
     {
       valueType = type.ValueType;
     }
