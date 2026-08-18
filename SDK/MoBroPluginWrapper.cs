@@ -159,6 +159,7 @@ public sealed class MoBroPluginWrapper : IDisposable
   /// <inheritdoc />
   public void Dispose()
   {
+    if (_moBroScheduler.IsValueCreated) (_moBroScheduler.Value as IDisposable)?.Dispose();
     _plugin?.Shutdown();
     _plugin?.ShutdownAsync().GetAwaiter().GetResult();
     (_plugin as IDisposable)?.Dispose();
