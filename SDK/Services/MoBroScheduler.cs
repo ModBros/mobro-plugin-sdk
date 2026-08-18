@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Specialized;
+using System.Threading;
 using System.Threading.Tasks;
 using Ardalis.GuardClauses;
 using Microsoft.Extensions.Logging;
@@ -10,12 +12,14 @@ namespace MoBro.Plugin.SDK.Services;
 /// <summary>
 /// Implementation of <see cref="IMoBroScheduler"/> for local testing.
 /// </summary>
-public sealed class MoBroScheduler : IMoBroScheduler
+public sealed class MoBroScheduler : IMoBroScheduler, IDisposable
 {
   private const string ActionKey = "action";
   private const string ErrorKey = "error";
 
   private readonly Action<Exception> _errorHandler;
+  private readonly SemaphoreSlim _schedulerLock = new(1, 1);
+  private readonly string _instanceName;
   private IScheduler? _scheduler;
   private readonly ILogger _logger;
 
@@ -28,6 +32,7 @@ public sealed class MoBroScheduler : IMoBroScheduler
   {
     _logger = logger;
     _errorHandler = errorHandler;
+    _instanceName = $"MoBroScheduler-{Guid.NewGuid():N}";
   }
 
   /// <inheritdoc />
@@ -119,13 +124,36 @@ public sealed class MoBroScheduler : IMoBroScheduler
 
   private async Task EnsureStarted()
   {
-    _scheduler ??= await new StdSchedulerFactory().GetScheduler();
-
-    if (!_scheduler.IsStarted)
+    await _schedulerLock.WaitAsync();
+    try
     {
-      _logger.LogDebug("Starting scheduler");
-      await _scheduler.Start();
+      // a unique instance name is required, since the default one is shared process wide
+      _scheduler ??= await new StdSchedulerFactory(new NameValueCollection
+      {
+        ["quartz.scheduler.instanceName"] = _instanceName
+      }).GetScheduler();
+
+      if (!_scheduler.IsStarted)
+      {
+        _logger.LogDebug("Starting scheduler");
+        await _scheduler.Start();
+      }
     }
+    finally
+    {
+      _schedulerLock.Release();
+    }
+  }
+
+  /// <summary>
+  /// Shuts down the underlying scheduler, stopping all currently scheduled jobs.
+  /// </summary>
+  public void Dispose()
+  {
+    _logger.LogDebug("Shutting down scheduler");
+    _scheduler?.Shutdown(false).GetAwaiter().GetResult();
+    _scheduler = null;
+    _schedulerLock.Dispose();
   }
 
   private IJobDetail JobFromAction(Action action) => JobBuilder
