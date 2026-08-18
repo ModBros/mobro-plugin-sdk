@@ -1,0 +1,243 @@
+using Microsoft.Extensions.Logging;
+using MoBro.Plugin.SDK;
+using MoBro.Plugin.SDK.Builders;
+using MoBro.Plugin.SDK.Enums;
+using MoBro.Plugin.SDK.Exceptions;
+using MoBro.Plugin.SDK.Models.Metrics;
+using MoBro.Plugin.SDK.Services;
+using Moq;
+using Action = MoBro.Plugin.SDK.Models.Actions.Action;
+
+namespace MoBro.SDK.UnitTests;
+
+public class MoBroPluginWrapperTests : IDisposable
+{
+  private readonly string _storageDir;
+  private readonly Mock<ILogger> _logger = new();
+
+  public MoBroPluginWrapperTests()
+  {
+    _storageDir = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
+  }
+
+  [Fact]
+  public void InitsPluginAndRegistersItemsTest()
+  {
+    using var wrapper = Build<TestPlugin>();
+
+    var plugin = Assert.IsType<TestPlugin>(wrapper.GetPlugin());
+    Assert.True(plugin.Initialized);
+    Assert.True(plugin.InitializedAsync);
+    Assert.Single(wrapper.GetRegisteredItems<Metric>());
+    Assert.Equal(3, wrapper.GetRegisteredItems().Count());
+  }
+
+  [Fact]
+  public void InjectsAllServicesTest()
+  {
+    using var wrapper = Build<InjectionPlugin>();
+
+    var plugin = Assert.IsType<InjectionPlugin>(wrapper.GetPlugin());
+    Assert.NotNull(plugin.Service);
+    Assert.NotNull(plugin.Settings);
+    Assert.NotNull(plugin.Scheduler);
+    Assert.NotNull(plugin.PersistenceManager);
+    Assert.NotNull(plugin.FileManager);
+    Assert.NotNull(plugin.Logger);
+  }
+
+  [Fact]
+  public void UnknownConstructorParameterThrowsTest()
+  {
+    Assert.Throws<PluginException>(() => Build<InvalidConstructorPlugin>());
+  }
+
+  [Fact]
+  public void ExceptionInInitIsPropagatedTest()
+  {
+    Assert.Throws<InvalidOperationException>(() => Build<FailingPlugin>());
+  }
+
+  [Fact]
+  public void ApplySettingsRecreatesPluginTest()
+  {
+    using var wrapper = MoBroPluginBuilder.Create<SettingsPlugin>()
+      .WithLogger(_logger.Object)
+      .WithStorageDirectory(_storageDir)
+      .WithSetting("label", "first")
+      .Build();
+
+    var firstInstance = wrapper.GetPlugin();
+    Assert.Equal("first", wrapper.GetRegisteredItems<Metric>().Single().Label);
+
+    wrapper.ApplySettings(new Dictionary<string, string> { { "label", "second" } });
+
+    Assert.NotSame(firstInstance, wrapper.GetPlugin());
+    // the previous registration is cleared, so exactly one metric remains
+    Assert.Equal("second", wrapper.GetRegisteredItems<Metric>().Single().Label);
+  }
+
+  [Fact]
+  public void InvokeActionTest()
+  {
+    using var wrapper = Build<TestPlugin>();
+    var plugin = (TestPlugin)wrapper.GetPlugin()!;
+
+    wrapper.InvokeAction("action1", new Dictionary<string, string> { { "arg", "value" } });
+
+    Assert.Equal("value", plugin.InvokedWith);
+  }
+
+  [Fact]
+  public void InvokeUnknownActionIsIgnoredTest()
+  {
+    using var wrapper = Build<TestPlugin>();
+
+    wrapper.InvokeAction("unknown");
+
+    Assert.Null(((TestPlugin)wrapper.GetPlugin()!).InvokedWith);
+  }
+
+  [Fact]
+  public void DisposeShutsDownPluginAndSchedulerTest()
+  {
+    var wrapper = Build<SchedulingPlugin>();
+    var plugin = (SchedulingPlugin)wrapper.GetPlugin()!;
+
+    Task.Delay(300).Wait();
+    Assert.True(plugin.Ticks > 0);
+
+    wrapper.Dispose();
+
+    Assert.True(plugin.ShutDown);
+    Assert.True(plugin.ShutDownAsync);
+    Assert.True(plugin.Disposed);
+
+    // no further jobs may fire after the wrapper has been disposed
+    var ticksAfterDispose = plugin.Ticks;
+    Task.Delay(300).Wait();
+    Assert.Equal(ticksAfterDispose, plugin.Ticks);
+  }
+
+  private MoBroPluginWrapper Build<T>() where T : IMoBroPlugin => MoBroPluginBuilder.Create<T>()
+    .WithLogger(_logger.Object)
+    .WithStorageDirectory(_storageDir)
+    .Build();
+
+  public void Dispose()
+  {
+    if (Directory.Exists(_storageDir)) Directory.Delete(_storageDir, true);
+  }
+
+  private sealed class TestPlugin : IMoBroPlugin
+  {
+    private readonly IMoBroService _service;
+
+    public bool Initialized { get; private set; }
+    public bool InitializedAsync { get; private set; }
+    public string? InvokedWith { get; private set; }
+
+    public TestPlugin(IMoBroService service)
+    {
+      _service = service;
+    }
+
+    public void Init()
+    {
+      _service.Register(MoBroItem.CreateCategory()
+        .WithId("cat1")
+        .WithLabel("category")
+        .Build());
+      _service.Register(MoBroItem.CreateMetric()
+        .WithId("m1")
+        .WithLabel("metric")
+        .OfType(CoreMetricType.Numeric)
+        .OfCategory("cat1")
+        .OfNoGroup()
+        .AsDynamicValue()
+        .Build());
+      _service.Register(MoBroItem.CreateAction()
+        .WithId("action1")
+        .WithLabel("action")
+        .OfCategory("cat1")
+        .OfNoGroup()
+        .WithNoMetric()
+        .WithHandler(s => { InvokedWith = s.GetValue("arg", "none"); })
+        .Build());
+      Initialized = true;
+    }
+
+    public Task InitAsync()
+    {
+      InitializedAsync = true;
+      return Task.CompletedTask;
+    }
+  }
+
+  private sealed class InjectionPlugin(
+    IMoBroService service,
+    IMoBroSettings settings,
+    IMoBroScheduler scheduler,
+    IMoBroPersistenceManager persistenceManager,
+    IMoBroFileManager fileManager,
+    ILogger logger
+  ) : IMoBroPlugin
+  {
+    public IMoBroService Service { get; } = service;
+    public IMoBroSettings Settings { get; } = settings;
+    public IMoBroScheduler Scheduler { get; } = scheduler;
+    public IMoBroPersistenceManager PersistenceManager { get; } = persistenceManager;
+    public IMoBroFileManager FileManager { get; } = fileManager;
+    public ILogger Logger { get; } = logger;
+  }
+
+  private sealed class InvalidConstructorPlugin(string unknown) : IMoBroPlugin
+  {
+    public string Unknown { get; } = unknown;
+  }
+
+  private sealed class FailingPlugin : IMoBroPlugin
+  {
+    public void Init() => throw new InvalidOperationException("init failed");
+  }
+
+  private sealed class SettingsPlugin(IMoBroService service, IMoBroSettings settings) : IMoBroPlugin
+  {
+    public void Init()
+    {
+      service.Register(MoBroItem.CreateMetric()
+        .WithId("m1")
+        .WithLabel(settings.GetValue("label", "default"))
+        .OfType(CoreMetricType.Numeric)
+        .OfCategory(CoreCategory.Miscellaneous)
+        .OfNoGroup()
+        .AsDynamicValue()
+        .Build());
+    }
+  }
+
+  private sealed class SchedulingPlugin : IMoBroPlugin, IDisposable
+  {
+    private int _ticks;
+
+    public int Ticks => _ticks;
+    public bool ShutDown { get; private set; }
+    public bool ShutDownAsync { get; private set; }
+    public bool Disposed { get; private set; }
+
+    public SchedulingPlugin(IMoBroScheduler scheduler)
+    {
+      scheduler.Interval(() => Interlocked.Increment(ref _ticks), TimeSpan.FromMilliseconds(50), TimeSpan.Zero);
+    }
+
+    public void Shutdown() => ShutDown = true;
+
+    public Task ShutdownAsync()
+    {
+      ShutDownAsync = true;
+      return Task.CompletedTask;
+    }
+
+    public void Dispose() => Disposed = true;
+  }
+}

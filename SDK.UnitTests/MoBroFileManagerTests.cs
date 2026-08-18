@@ -50,6 +50,25 @@ public class MoBroFileManagerTests : IDisposable
     Assert.Equal(content, readContent);
   }
 
+  [Fact]
+  public void WriteOverwritesExistingFileTest()
+  {
+    const string fileName = "test.txt";
+
+    _moBroFileManager.WriteText(fileName, "first");
+    _moBroFileManager.WriteText(fileName, "second");
+
+    Assert.Equal("second", _moBroFileManager.ReadText(fileName));
+  }
+
+  [Fact]
+  public void ReadMissingFileThrowsTest()
+  {
+    Assert.False(_moBroFileManager.Exists("missing.txt"));
+    Assert.Throws<FileNotFoundException>(() => _moBroFileManager.ReadText("missing.txt"));
+    Assert.Throws<FileNotFoundException>(() => _moBroFileManager.ReadBytes("missing.txt"));
+  }
+
   public void Dispose()
   {
     Directory.Delete(_testDirectoryPath, true);

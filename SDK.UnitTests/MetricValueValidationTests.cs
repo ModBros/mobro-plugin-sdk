@@ -1,0 +1,165 @@
+using Microsoft.Extensions.Logging;
+using MoBro.Plugin.SDK.Builders;
+using MoBro.Plugin.SDK.Enums;
+using MoBro.Plugin.SDK.Exceptions;
+using MoBro.Plugin.SDK.Extensions;
+using MoBro.Plugin.SDK.Services;
+using Moq;
+
+namespace MoBro.SDK.UnitTests;
+
+/// <summary>
+/// Tests the metric value validation performed on every value update.
+/// </summary>
+public class MetricValueValidationTests
+{
+  private readonly MoBroService _service;
+
+  public MetricValueValidationTests()
+  {
+    _service = new MoBroService(new Mock<ILogger>().Object);
+  }
+
+  [Theory]
+  [InlineData(CoreMetricType.Numeric, 42)]
+  [InlineData(CoreMetricType.Numeric, 13.37)]
+  [InlineData(CoreMetricType.Numeric, "13.37")]
+  [InlineData(CoreMetricType.Temperature, 21)]
+  [InlineData(CoreMetricType.Text, "some text")]
+  [InlineData(CoreMetricType.Duration, "PT1H30M")]
+  [InlineData(CoreMetricType.DateTime, "2024-01-01T12:00:00+00:00")]
+  [InlineData(CoreMetricType.Date, "2024-01-01")]
+  [InlineData(CoreMetricType.Time, "12:00:00")]
+  [InlineData(CoreMetricType.Boolean, true)]
+  [InlineData(CoreMetricType.Boolean, "true")]
+  public void ValidValueIsAcceptedTest(CoreMetricType type, object value)
+  {
+    RegisterMetric(type);
+
+    _service.UpdateMetricValue("m1", value);
+
+    Assert.Equal(value, _service.GetMetricValue("m1")?.Value);
+  }
+
+  [Theory]
+  [InlineData(CoreMetricType.Numeric, "not a number")]
+  [InlineData(CoreMetricType.Numeric, true)]
+  [InlineData(CoreMetricType.Text, 42)]
+  [InlineData(CoreMetricType.Duration, "not a duration")]
+  [InlineData(CoreMetricType.Duration, 42)]
+  [InlineData(CoreMetricType.DateTime, "not a date")]
+  [InlineData(CoreMetricType.Date, "not a date")]
+  [InlineData(CoreMetricType.Time, "not a time")]
+  [InlineData(CoreMetricType.Boolean, "not a bool")]
+  [InlineData(CoreMetricType.Boolean, 42)]
+  public void InvalidValueIsRejectedTest(CoreMetricType type, object value)
+  {
+    RegisterMetric(type);
+
+    Assert.Throws<MetricValueValidationException>(() => _service.UpdateMetricValue("m1", value));
+    Assert.Null(_service.GetMetricValue("m1"));
+  }
+
+  [Theory]
+  [InlineData(CoreMetricType.Numeric)]
+  [InlineData(CoreMetricType.Text)]
+  [InlineData(CoreMetricType.Boolean)]
+  public void NullValueIsAcceptedTest(CoreMetricType type)
+  {
+    RegisterMetric(type);
+
+    _service.UpdateMetricValue("m1", null);
+
+    Assert.Null(_service.GetMetricValue("m1")?.Value);
+  }
+
+  [Fact]
+  public void TimeSpanIsAcceptedAsDurationTest()
+  {
+    RegisterMetric(CoreMetricType.Duration);
+
+    _service.UpdateMetricValue("m1", TimeSpan.FromMinutes(5));
+
+    Assert.Equal(TimeSpan.FromMinutes(5), _service.GetMetricValue("m1")?.Value);
+  }
+
+  [Fact]
+  public void DateTimeIsAcceptedAsDateTimeTest()
+  {
+    RegisterMetric(CoreMetricType.DateTime);
+    var now = DateTime.UtcNow;
+
+    _service.UpdateMetricValue("m1", now);
+
+    Assert.Equal(now, _service.GetMetricValue("m1")?.Value);
+  }
+
+  [Fact]
+  public void CustomValueTypeIsRejectedTest()
+  {
+    _service.Register(MoBroItem.CreateMetricType()
+      .WithId("custom.type")
+      .WithLabel("label")
+      .OfValueType(MetricValueType.Custom)
+      .Build());
+    _service.Register(MoBroItem.CreateMetric()
+      .WithId("m1")
+      .WithLabel("label")
+      .OfType("custom.type")
+      .OfCategory(CoreCategory.Miscellaneous)
+      .OfNoGroup()
+      .AsDynamicValue()
+      .Build());
+
+    Assert.Throws<MetricValueValidationException>(() => _service.UpdateMetricValue("m1", "value"));
+  }
+
+  [Fact]
+  public void CurrencyMetricAcceptsNumericValueTest()
+  {
+    _service.Register(MoBroItem.CreateMetric()
+      .WithId("m1")
+      .WithLabel("label")
+      .OfType(CoreMetricTypeCurrency.EUR)
+      .OfCategory(CoreCategory.Miscellaneous)
+      .OfNoGroup()
+      .AsDynamicValue()
+      .Build());
+
+    _service.UpdateMetricValue("m1", 9.99);
+    Assert.Equal(9.99, _service.GetMetricValue("m1")?.Value);
+
+    Assert.Throws<MetricValueValidationException>(() => _service.UpdateMetricValue("m1", "not a number"));
+  }
+
+  [Fact]
+  public void ValueForInvalidIdIsRejectedTest()
+  {
+    Assert.Throws<MetricValueValidationException>(() => _service.UpdateMetricValue("invalid id", 5));
+  }
+
+  [Fact]
+  public void CoreMetricTypeValueTypeMappingTest()
+  {
+    Assert.Equal(MetricValueType.Numeric, CoreMetricType.Temperature.GetValueType());
+    Assert.Equal(MetricValueType.String, CoreMetricType.Text.GetValueType());
+    Assert.Equal(MetricValueType.Duration, CoreMetricType.Duration.GetValueType());
+    Assert.Equal(MetricValueType.DateTime, CoreMetricType.DateTime.GetValueType());
+    Assert.Equal(MetricValueType.DateOnly, CoreMetricType.Date.GetValueType());
+    Assert.Equal(MetricValueType.TimeOnly, CoreMetricType.Time.GetValueType());
+    Assert.Equal(MetricValueType.Resource, CoreMetricType.Icon.GetValueType());
+    Assert.Equal(MetricValueType.Boolean, CoreMetricType.Boolean.GetValueType());
+  }
+
+  private void RegisterMetric(CoreMetricType type)
+  {
+    _service.Register(MoBroItem.CreateMetric()
+      .WithId("m1")
+      .WithLabel("label")
+      .OfType(type)
+      .OfCategory(CoreCategory.Miscellaneous)
+      .OfNoGroup()
+      .AsDynamicValue()
+      .Build());
+  }
+}

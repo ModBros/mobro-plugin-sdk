@@ -173,6 +173,71 @@ public class MoBroPersistenceManagerTests : IDisposable
     Assert.True(_manager.Exists(key));
   }
 
+  [Fact]
+  public void TestPutOverwritesExistingKey()
+  {
+    const string key = "test";
+
+    _manager.Put(key, "first");
+    _manager.Put(key, "second");
+
+    Assert.Equal("second", _manager.Get<string>(key));
+    Assert.Single(DataFiles());
+  }
+
+  [Fact]
+  public void TestGetOfUnknownKeyReturnsDefault()
+  {
+    Assert.Null(_manager.Get<string>("unknown"));
+    Assert.Equal(default, _manager.Get<int>("unknown"));
+  }
+
+  [Fact]
+  public void TestGetWithWrongTypeReturnsDefault()
+  {
+    _manager.Put("test", "content");
+
+    Assert.Equal(default, _manager.Get<int>("test"));
+  }
+
+  [Fact]
+  public void TestRemoveOfUnknownKeyReturnsFalse()
+  {
+    Assert.False(_manager.Remove("unknown"));
+  }
+
+  [Fact]
+  public void TestPutWithInvalidArgumentsThrows()
+  {
+    Assert.Throws<ArgumentNullException>(() => _manager.Put<string>("test", null!));
+    Assert.Throws<ArgumentNullException>(() => _manager.Put(null!, "content"));
+    Assert.Throws<ArgumentException>(() => _manager.Put("", "content"));
+  }
+
+  [Fact]
+  public void TestDataIsPersistedAcrossInstances()
+  {
+    _manager.Put("test", "content");
+
+    var newManager = new MoBroPersistenceManager(_testDirectoryPath, _mockLogger.Object);
+
+    Assert.True(newManager.Exists("test"));
+    Assert.Equal("content", newManager.Get<string>("test"));
+  }
+
+  [Fact]
+  public void TestOrphanedFilesAreCleanedUpOnStartup()
+  {
+    _manager.Put("test", "content");
+    var orphan = Path.Combine(_testDirectoryPath, "orphan.json");
+    File.WriteAllText(orphan, "{}");
+
+    var newManager = new MoBroPersistenceManager(_testDirectoryPath, _mockLogger.Object);
+
+    Assert.False(File.Exists(orphan));
+    Assert.Equal("content", newManager.Get<string>("test"));
+  }
+
   private string[] DataFiles() => Directory
     .GetFiles(_testDirectoryPath)
     .Where(f => Path.GetFileName(f) != "index.json")
