@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * Disposing the plugin wrapper did not shut down the scheduler
 * Multiple MoBroScheduler instances shared one process wide Quartz scheduler
 * Deserializing a MetricValue failed if the value was a JSON object or array, or if unknown properties were present
+* Clearing the persistence manager left the data files of the cleared entries behind on disk
 
 ## 1.1.1 - 2026-02-10
 

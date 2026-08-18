@@ -153,8 +153,13 @@ public sealed class MoBroPersistenceManager : IMoBroPersistenceManager
 
     lock (_indexFile)
     {
+      var fileNames = new List<string>(_index.Values);
       _index.Clear();
       WriteIndex();
+      foreach (var fileName in fileNames)
+      {
+        File.Delete(DataFilePath(fileName));
+      }
     }
 
     _logger.LogDebug("Cleared all persisted data");

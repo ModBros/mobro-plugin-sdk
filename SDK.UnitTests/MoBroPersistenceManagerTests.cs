@@ -140,6 +140,7 @@ public class MoBroPersistenceManagerTests : IDisposable
     Assert.False(_manager.Exists(key));
     var readContent = _manager.Get<string>(key);
     Assert.Null(readContent);
+    Assert.Empty(DataFiles());
   }
 
   [Fact]
@@ -150,11 +151,15 @@ public class MoBroPersistenceManagerTests : IDisposable
 
     Assert.True(_manager.Exists("test1"));
     Assert.True(_manager.Exists("test2"));
+    Assert.Equal(2, DataFiles().Length);
 
     _manager.Clear();
 
     Assert.False(_manager.Exists("test1"));
     Assert.False(_manager.Exists("test2"));
+    Assert.Null(_manager.Get<string>("test1"));
+    Assert.Null(_manager.Get<string>("test2"));
+    Assert.Empty(DataFiles());
   }
 
   [Fact]
@@ -167,6 +172,11 @@ public class MoBroPersistenceManagerTests : IDisposable
     _manager.Put<string>(key, content);
     Assert.True(_manager.Exists(key));
   }
+
+  private string[] DataFiles() => Directory
+    .GetFiles(_testDirectoryPath)
+    .Where(f => Path.GetFileName(f) != "index.json")
+    .ToArray();
 
   public void Dispose()
   {
