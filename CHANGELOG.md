@@ -17,6 +17,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * Multiple MoBroScheduler instances shared one process wide Quartz scheduler
 * Deserializing a MetricValue failed if the value was a JSON object or array, or if unknown properties were present
 * Clearing the persistence manager left the data files of the cleared entries behind on disk
+* Item validation errors always reported the field 'Id' instead of the actual invalid field, and only the first error 
+  was included in the message
 
 ### Changed
 

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.IO;
@@ -59,12 +59,24 @@ internal static class MoBroItemExtensions
 
       var validationContext = new ValidationContext(item);
       var validationErrors = new List<ValidationResult>();
-      if (!Validator.TryValidateObject(item, validationContext, validationErrors, true))
+      if (!Validator.TryValidateObject(item, validationContext, validationErrors, true) && validationErrors.Count > 0)
       {
-        if (validationErrors.Count > 0)
+        var message = string.Join("; ", validationErrors
+          .Select(e => e.ErrorMessage)
+          .Where(m => !string.IsNullOrWhiteSpace(m))
+        );
+        if (string.IsNullOrWhiteSpace(message))
         {
-          throw new MoBroItemValidationException(item.Id, nameof(item.Id), validationErrors[0].ErrorMessage);
+          message = $"Invalid MoBroItem '{item.Id}'";
         }
+
+        var field = validationErrors
+          .SelectMany(e => e.MemberNames)
+          .FirstOrDefault(n => !string.IsNullOrWhiteSpace(n));
+
+        throw field is null
+          ? new MoBroItemValidationException(item.Id, message)
+          : new MoBroItemValidationException(item.Id, field, message);
       }
 
       switch (item)

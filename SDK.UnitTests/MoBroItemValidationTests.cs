@@ -240,4 +240,22 @@ public class MoBroItemValidationTests
 
     Assert.Throws<MoBroItemValidationException>(() => _service.Register(category));
   }
+
+  [Fact]
+  public void ValidationErrorReportsTheOffendingFieldTest()
+  {
+    var type = new MetricType
+    {
+      Id = "custom.type",
+      Label = "label",
+      ValueType = MetricValueType.Numeric,
+      Icon = new string('a', 300)
+    };
+
+    var exception = Assert.Throws<MoBroItemValidationException>(() => _service.Register(type));
+
+    Assert.Equal("custom.type", exception.Details["itemId"]);
+    Assert.Equal(nameof(MetricType.Icon), exception.Details["field"]);
+    Assert.Contains("Icon", exception.Message);
+  }
 }
