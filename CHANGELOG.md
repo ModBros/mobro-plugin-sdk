@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * Clearing the persistence manager left the data files of the cleared entries behind on disk
 * Item validation errors always reported the field 'Id' instead of the actual invalid field, and only the first error 
   was included in the message
+* The file manager did not confine file names to the plugin data directory
 
 ### Changed
 

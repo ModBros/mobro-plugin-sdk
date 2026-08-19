@@ -1,4 +1,5 @@
-using Microsoft.Extensions.Logging;
+﻿using Microsoft.Extensions.Logging;
+using MoBro.Plugin.SDK.Exceptions;
 using MoBro.Plugin.SDK.Services;
 using Moq;
 
@@ -67,6 +68,60 @@ public class MoBroFileManagerTests : IDisposable
     Assert.False(_moBroFileManager.Exists("missing.txt"));
     Assert.Throws<FileNotFoundException>(() => _moBroFileManager.ReadText("missing.txt"));
     Assert.Throws<FileNotFoundException>(() => _moBroFileManager.ReadBytes("missing.txt"));
+  }
+
+  [Theory]
+  [InlineData("../escaped.txt")]
+  [InlineData(@"..\escaped.txt")]
+  [InlineData("sub/../../escaped.txt")]
+  [InlineData("./../escaped.txt")]
+  [InlineData("..")]
+  public void PathTraversalIsRejectedTest(string fileName)
+  {
+    Assert.Throws<PluginException>(() => _moBroFileManager.WriteText(fileName, "gotcha"));
+    Assert.Throws<PluginException>(() => _moBroFileManager.WriteBytes(fileName, "gotcha"u8.ToArray()));
+    Assert.Throws<PluginException>(() => _moBroFileManager.ReadText(fileName));
+    Assert.Throws<PluginException>(() => _moBroFileManager.ReadBytes(fileName));
+    Assert.Throws<PluginException>(() => _moBroFileManager.Exists(fileName));
+
+    Assert.False(File.Exists(Path.Combine(_testDirectoryPath, fileName)));
+  }
+
+  [Fact]
+  public void AbsolutePathOutsideStorageIsRejectedTest()
+  {
+    var absolute = Path.Combine(Path.GetTempPath(), "escaped.txt");
+
+    Assert.Throws<PluginException>(() => _moBroFileManager.WriteText(absolute, "gotcha"));
+    Assert.False(File.Exists(absolute));
+  }
+
+  [Fact]
+  public void SiblingDirectoryWithSharedPrefixIsRejectedTest()
+  {
+    var fileName = Path.Combine("..", Path.GetFileName(_testDirectoryPath) + "-evil", "escaped.txt");
+
+    Assert.Throws<PluginException>(() => _moBroFileManager.WriteText(fileName, "gotcha"));
+  }
+
+  [Fact]
+  public void SubDirectoryIsAllowedTest()
+  {
+    Directory.CreateDirectory(Path.Combine(_testDirectoryPath, "sub"));
+    const string fileName = "sub/test.txt";
+
+    _moBroFileManager.WriteText(fileName, "content");
+
+    Assert.True(_moBroFileManager.Exists(fileName));
+    Assert.Equal("content", _moBroFileManager.ReadText(fileName));
+  }
+
+  [Theory]
+  [InlineData("")]
+  [InlineData("   ")]
+  public void BlankFileNameIsRejectedTest(string fileName)
+  {
+    Assert.ThrowsAny<ArgumentException>(() => _moBroFileManager.WriteText(fileName, "content"));
   }
 
   public void Dispose()

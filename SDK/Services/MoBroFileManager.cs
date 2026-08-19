@@ -1,5 +1,8 @@
-﻿using System.IO;
+using System;
+using System.IO;
+using Ardalis.GuardClauses;
 using Microsoft.Extensions.Logging;
+using MoBro.Plugin.SDK.Exceptions;
 
 namespace MoBro.Plugin.SDK.Services;
 
@@ -19,7 +22,7 @@ public sealed class MoBroFileManager : IMoBroFileManager
   public MoBroFileManager(string storagePath, ILogger logger)
   {
     _logger = logger;
-    _storagePath = storagePath;
+    _storagePath = Path.TrimEndingDirectorySeparator(Path.GetFullPath(storagePath));
     Directory.CreateDirectory(_storagePath);
   }
 
@@ -46,5 +49,33 @@ public sealed class MoBroFileManager : IMoBroFileManager
   /// <inheritdoc />
   public byte[] ReadBytes(string fileName) => File.ReadAllBytes(AbsPath(fileName));
 
-  private string AbsPath(string file) => Path.Join(_storagePath, file);
+  private string AbsPath(string file)
+  {
+    Guard.Against.NullOrWhiteSpace(file);
+
+    string fullPath;
+    try
+    {
+      fullPath = Path.TrimEndingDirectorySeparator(Path.GetFullPath(Path.Combine(_storagePath, file)));
+    }
+    catch (Exception e) when (e is ArgumentException or NotSupportedException or PathTooLongException)
+    {
+      throw new PluginException($"Invalid file name: {file}", e).AddDetail("file", file);
+    }
+
+    if (fullPath.Length <= _storagePath.Length ||
+        !fullPath.StartsWith(_storagePath, StringComparison.OrdinalIgnoreCase) ||
+        !IsDirectorySeparator(fullPath[_storagePath.Length]))
+    {
+      throw new PluginException($"File name must not point outside of the plugin data directory: {file}")
+        .AddDetail("file", file);
+    }
+
+    return fullPath;
+  }
+
+  private static bool IsDirectorySeparator(char c)
+  {
+    return c == Path.DirectorySeparatorChar || c == Path.AltDirectorySeparatorChar;
+  }
 }
