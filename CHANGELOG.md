@@ -32,6 +32,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * Cache the resolved value type per metric to speed up metric value updates
 * Extended unit test coverage (services, settings, item and metric value validation, plugin wrapper)
 * Updated dependencies
+* Reuse existing persistence and file manager instances when applying new settings instead of creating new ones
 
 ## 1.1.1 - 2026-02-10
 

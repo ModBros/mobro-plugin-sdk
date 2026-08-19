@@ -21,6 +21,8 @@ public sealed class MoBroPluginWrapper : IDisposable
   private readonly Type _pluginType;
   private readonly IMoBroService _moBroService;
   private readonly Lazy<IMoBroScheduler> _moBroScheduler;
+  private readonly Lazy<IMoBroPersistenceManager> _moBroPersistenceManager;
+  private readonly Lazy<IMoBroFileManager> _moBroFileManager;
   private readonly ILogger _logger;
 
   private readonly string _storageDir;
@@ -36,6 +38,9 @@ public sealed class MoBroPluginWrapper : IDisposable
     _logger = logger;
     _moBroService = new MoBroService(_logger);
     _moBroScheduler = new Lazy<IMoBroScheduler>(() => new MoBroScheduler(_logger, _moBroService.Error));
+    _moBroPersistenceManager =
+      new Lazy<IMoBroPersistenceManager>(() => new MoBroPersistenceManager(_storageDir, _logger));
+    _moBroFileManager = new Lazy<IMoBroFileManager>(() => new MoBroFileManager(_storageDir, _logger));
 
     Init();
   }
@@ -133,8 +138,8 @@ public sealed class MoBroPluginWrapper : IDisposable
         "MoBro.Plugin.SDK.Services.IMoBroSettings" => new MoBroSettings(_settings),
         "MoBro.Plugin.SDK.Services.IMoBroService" => _moBroService,
         "MoBro.Plugin.SDK.Services.IMoBroScheduler" => _moBroScheduler.Value,
-        "MoBro.Plugin.SDK.Services.IMoBroPersistenceManager" => new MoBroPersistenceManager(_storageDir, _logger),
-        "MoBro.Plugin.SDK.Services.IMoBroFileManager" => new MoBroFileManager(_storageDir, _logger),
+        "MoBro.Plugin.SDK.Services.IMoBroPersistenceManager" => _moBroPersistenceManager.Value,
+        "MoBro.Plugin.SDK.Services.IMoBroFileManager" => _moBroFileManager.Value,
         "Microsoft.Extensions.Logging.ILogger" => _logger,
         _ => throw new PluginException("Unknown constructor parameter, can not instantiate plugin")
       };

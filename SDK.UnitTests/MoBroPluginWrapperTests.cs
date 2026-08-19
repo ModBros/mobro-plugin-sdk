@@ -6,7 +6,6 @@ using MoBro.Plugin.SDK.Exceptions;
 using MoBro.Plugin.SDK.Models.Metrics;
 using MoBro.Plugin.SDK.Services;
 using Moq;
-using Action = MoBro.Plugin.SDK.Models.Actions.Action;
 
 namespace MoBro.SDK.UnitTests;
 
@@ -141,6 +140,21 @@ public class MoBroPluginWrapperTests : IDisposable
     wrapper.Dispose();
 
     Assert.Throws<ObjectDisposedException>(() => wrapper.ApplySettings(new Dictionary<string, string>()));
+  }
+
+  [Fact]
+  public void ApplySettingsReusesPersistenceAndFileManagerTest()
+  {
+    using var wrapper = Build<InjectionPlugin>();
+
+    var first = Assert.IsType<InjectionPlugin>(wrapper.GetPlugin());
+
+    wrapper.ApplySettings(new Dictionary<string, string>());
+
+    var second = Assert.IsType<InjectionPlugin>(wrapper.GetPlugin());
+    Assert.NotSame(first, second);
+    Assert.Same(first.PersistenceManager, second.PersistenceManager);
+    Assert.Same(first.FileManager, second.FileManager);
   }
 
   private MoBroPluginWrapper Build<T>() where T : IMoBroPlugin => MoBroPluginBuilder.Create<T>()
