@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
+using System.Threading;
 using Ardalis.GuardClauses;
 using Microsoft.Extensions.Logging;
 using MoBro.Plugin.SDK.Exceptions;
@@ -21,6 +22,7 @@ public sealed class MoBroPersistenceManager : IMoBroPersistenceManager
   private readonly string _storagePath;
   private readonly JsonSerializerOptions _serializerOptions;
 
+  private readonly Lock _lock = new();
   private readonly Dictionary<string, string> _index;
   private readonly Dictionary<string, object?> _dataCache;
 
@@ -51,30 +53,30 @@ public sealed class MoBroPersistenceManager : IMoBroPersistenceManager
     Guard.Against.NullOrEmpty(key);
 
     var entry = CreateEntry(key, data);
-    if (!_index.TryGetValue(key, out var fileName))
+    lock (_lock)
     {
-      lock (_indexFile)
+      if (!_index.TryGetValue(key, out var fileName))
       {
         fileName = GenerateFileName();
         _index[key] = fileName;
         WriteIndex();
       }
-    }
 
-    try
-    {
-      WriteFile(DataFilePath(fileName), JsonSerializer.Serialize(entry, _serializerOptions));
-      _dataCache[key] = data;
-    }
-    catch (Exception)
-    {
-      _logger.LogWarning("Failed to serialize data for key: {Key}", key);
-      if (!File.Exists(DataFilePath(fileName)))
+      try
       {
-        _index.Remove(key);
+        WriteFile(DataFilePath(fileName), JsonSerializer.Serialize(entry, _serializerOptions));
+        _dataCache[key] = data;
       }
+      catch (Exception)
+      {
+        _logger.LogWarning("Failed to serialize data for key: {Key}", key);
+        if (!File.Exists(DataFilePath(fileName)))
+        {
+          _index.Remove(key);
+        }
 
-      throw;
+        throw;
+      }
     }
 
     _logger.LogDebug("Persisted data for key: {Key}", key);
@@ -82,6 +84,14 @@ public sealed class MoBroPersistenceManager : IMoBroPersistenceManager
 
   /// <inheritdoc />
   public T? Get<T>(string key)
+  {
+    lock (_lock)
+    {
+      return GetInternal<T>(key);
+    }
+  }
+
+  private T? GetInternal<T>(string key)
   {
     if (!_index.TryGetValue(key, out var fileName)) return default;
 
@@ -127,12 +137,12 @@ public sealed class MoBroPersistenceManager : IMoBroPersistenceManager
   /// <inheritdoc />
   public bool Remove(string key)
   {
-    _dataCache.Remove(key);
-
-    if (!_index.Remove(key, out var fileName)) return false;
-
-    lock (_indexFile)
+    lock (_lock)
     {
+      _dataCache.Remove(key);
+
+      if (!_index.Remove(key, out var fileName)) return false;
+
       WriteIndex();
       File.Delete(DataFilePath(fileName));
     }
@@ -142,17 +152,23 @@ public sealed class MoBroPersistenceManager : IMoBroPersistenceManager
   }
 
   /// <inheritdoc />
-  public bool Exists(string key) => _index.ContainsKey(key);
+  public bool Exists(string key)
+  {
+    lock (_lock)
+    {
+      return _index.ContainsKey(key);
+    }
+  }
 
   /// <inheritdoc />
   public void Clear()
   {
-    _dataCache.Clear();
-
-    if (_index.Count == 0) return;
-
-    lock (_indexFile)
+    lock (_lock)
     {
+      _dataCache.Clear();
+
+      if (_index.Count == 0) return;
+
       var fileNames = new List<string>(_index.Values);
       _index.Clear();
       WriteIndex();
@@ -165,12 +181,10 @@ public sealed class MoBroPersistenceManager : IMoBroPersistenceManager
     _logger.LogDebug("Cleared all persisted data");
   }
 
+  /// <remarks>Must only be called while holding <see cref="_lock"/>.</remarks>
   private void WriteIndex()
   {
-    lock (_indexFile)
-    {
-      WriteFile(_indexFile, JsonSerializer.Serialize(_index, _serializerOptions));
-    }
+    WriteFile(_indexFile, JsonSerializer.Serialize(_index, _serializerOptions));
   }
 
   private void Cleanup()

@@ -25,6 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * Disposing the plugin wrapper more than once shut down the plugin repeatedly instead of being a no-op
 * Scheduling a task on an already disposed scheduler threw an ObjectDisposedException about an internal semaphore
   instead of a clear message
+* The persistence manager was not thread safe
 
 ### Changed
 

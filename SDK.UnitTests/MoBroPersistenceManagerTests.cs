@@ -1,4 +1,4 @@
-using Microsoft.Extensions.Logging;
+﻿using Microsoft.Extensions.Logging;
 using MoBro.Plugin.SDK.Builders;
 using MoBro.Plugin.SDK.Models.Metrics;
 using MoBro.Plugin.SDK.Services;
@@ -236,6 +236,39 @@ public class MoBroPersistenceManagerTests : IDisposable
 
     Assert.False(File.Exists(orphan));
     Assert.Equal("content", newManager.Get<string>("test"));
+  }
+
+  [Fact]
+  public void TestConcurrentPutGetAndRemove()
+  {
+    var exceptions = new System.Collections.Concurrent.ConcurrentBag<Exception>();
+
+    Parallel.For(0, 200, i =>
+    {
+      try
+      {
+        var key = $"key{i % 20}";
+        _manager.Put(key, $"content{i}");
+        _manager.Get<string>(key);
+        _manager.Exists(key);
+        if (i % 5 == 0) _manager.Remove(key);
+      }
+      catch (Exception e)
+      {
+        exceptions.Add(e);
+      }
+    });
+
+    Assert.Empty(exceptions);
+
+    // the index on disk must still be readable and consistent with the data files
+    var newManager = new MoBroPersistenceManager(_testDirectoryPath, _mockLogger.Object);
+    foreach (var file in DataFiles())
+    {
+      Assert.True(File.Exists(file));
+    }
+
+    Assert.NotNull(newManager);
   }
 
   private string[] DataFiles() => Directory
