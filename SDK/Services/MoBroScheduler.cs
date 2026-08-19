@@ -22,6 +22,7 @@ public sealed class MoBroScheduler : IMoBroScheduler, IDisposable
   private readonly string _instanceName;
   private IScheduler? _scheduler;
   private readonly ILogger _logger;
+  private bool _disposed;
 
   /// <summary>
   /// Instantiates a new MoBroScheduler
@@ -36,8 +37,10 @@ public sealed class MoBroScheduler : IMoBroScheduler, IDisposable
   }
 
   /// <inheritdoc />
+  /// <exception cref="ObjectDisposedException">The scheduler has already been disposed.</exception>
   public void OneOff(Action action, TimeSpan delay)
   {
+    ObjectDisposedException.ThrowIf(_disposed, this);
     Guard.Against.Null(action);
     Guard.Against.Null(delay);
 
@@ -54,8 +57,10 @@ public sealed class MoBroScheduler : IMoBroScheduler, IDisposable
   }
 
   /// <inheritdoc />
+  /// <exception cref="ObjectDisposedException">The scheduler has already been disposed.</exception>
   public void Interval(Action action, TimeSpan interval, TimeSpan delay)
   {
+    ObjectDisposedException.ThrowIf(_disposed, this);
     Guard.Against.Null(action);
     Guard.Against.Null(interval);
     Guard.Against.Null(delay);
@@ -78,8 +83,10 @@ public sealed class MoBroScheduler : IMoBroScheduler, IDisposable
   }
 
   /// <inheritdoc />
+  /// <exception cref="ObjectDisposedException">The scheduler has already been disposed.</exception>
   public void Cron(Action action, string cron, TimeZoneInfo timeZone, TimeSpan delay)
   {
+    ObjectDisposedException.ThrowIf(_disposed, this);
     Guard.Against.Null(action);
     Guard.Against.NullOrWhiteSpace(cron);
     Guard.Against.Null(timeZone);
@@ -147,9 +154,13 @@ public sealed class MoBroScheduler : IMoBroScheduler, IDisposable
 
   /// <summary>
   /// Shuts down the underlying scheduler, stopping all currently scheduled jobs.
+  /// Calling this method more than once has no further effect.
   /// </summary>
   public void Dispose()
   {
+    if (_disposed) return;
+    _disposed = true;
+
     _logger.LogDebug("Shutting down scheduler");
     _scheduler?.Shutdown(false).GetAwaiter().GetResult();
     _scheduler = null;

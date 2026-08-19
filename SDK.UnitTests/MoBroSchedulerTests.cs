@@ -82,6 +82,30 @@ public class MoBroSchedulerTests
   }
 
   [Fact]
+  public void DisposeIsIdempotent()
+  {
+    var scheduler = new MoBroScheduler(_logger.Object, e => Assert.Fail(e.Message));
+
+    scheduler.OneOff(() => { }, TimeSpan.FromMinutes(1));
+
+    scheduler.Dispose();
+    scheduler.Dispose();
+  }
+
+  [Fact]
+  public void SchedulingAfterDisposeThrowsObjectDisposedException()
+  {
+    var scheduler = new MoBroScheduler(_logger.Object, e => Assert.Fail(e.Message));
+
+    scheduler.OneOff(() => { }, TimeSpan.FromMinutes(1));
+    scheduler.Dispose();
+
+    Assert.Throws<ObjectDisposedException>(() => scheduler.OneOff(() => { }, TimeSpan.Zero));
+    Assert.Throws<ObjectDisposedException>(() => scheduler.Interval(() => { }, TimeSpan.FromSeconds(1), TimeSpan.Zero));
+    Assert.Throws<ObjectDisposedException>(() => scheduler.Cron(() => { }, "0 * * * * ?", TimeZoneInfo.Utc, TimeSpan.Zero));
+  }
+
+  [Fact]
   public void ErrorHandlerIsCalledOnFailingJob()
   {
     Exception? handled = null;

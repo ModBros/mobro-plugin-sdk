@@ -23,6 +23,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * Building an item twice with the same builder returned items sharing the same backing collection 
 * Building an incomplete item threw an exception leaking the internal field name instead of a clear message
 * Disposing the plugin wrapper more than once shut down the plugin repeatedly instead of being a no-op
+* Scheduling a task on an already disposed scheduler threw an ObjectDisposedException about an internal semaphore
+  instead of a clear message
 
 ### Changed
 
