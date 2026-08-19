@@ -119,6 +119,30 @@ public class MoBroPluginWrapperTests : IDisposable
     Assert.Equal(ticksAfterDispose, plugin.Ticks);
   }
 
+  [Fact]
+  public void DisposeIsIdempotentTest()
+  {
+    var wrapper = Build<SchedulingPlugin>();
+    var plugin = (SchedulingPlugin)wrapper.GetPlugin()!;
+
+    wrapper.Dispose();
+    wrapper.Dispose();
+
+    Assert.Equal(1, plugin.ShutDownCount);
+    Assert.Equal(1, plugin.ShutDownAsyncCount);
+    Assert.Equal(1, plugin.DisposedCount);
+  }
+
+  [Fact]
+  public void ApplySettingsAfterDisposeThrowsTest()
+  {
+    var wrapper = Build<SchedulingPlugin>();
+
+    wrapper.Dispose();
+
+    Assert.Throws<ObjectDisposedException>(() => wrapper.ApplySettings(new Dictionary<string, string>()));
+  }
+
   private MoBroPluginWrapper Build<T>() where T : IMoBroPlugin => MoBroPluginBuilder.Create<T>()
     .WithLogger(_logger.Object)
     .WithStorageDirectory(_storageDir)
@@ -221,23 +245,26 @@ public class MoBroPluginWrapperTests : IDisposable
     private int _ticks;
 
     public int Ticks => _ticks;
-    public bool ShutDown { get; private set; }
-    public bool ShutDownAsync { get; private set; }
-    public bool Disposed { get; private set; }
+    public bool ShutDown => ShutDownCount > 0;
+    public bool ShutDownAsync => ShutDownAsyncCount > 0;
+    public bool Disposed => DisposedCount > 0;
+    public int ShutDownCount { get; private set; }
+    public int ShutDownAsyncCount { get; private set; }
+    public int DisposedCount { get; private set; }
 
     public SchedulingPlugin(IMoBroScheduler scheduler)
     {
       scheduler.Interval(() => Interlocked.Increment(ref _ticks), TimeSpan.FromMilliseconds(50), TimeSpan.Zero);
     }
 
-    public void Shutdown() => ShutDown = true;
+    public void Shutdown() => ShutDownCount++;
 
     public Task ShutdownAsync()
     {
-      ShutDownAsync = true;
+      ShutDownAsyncCount++;
       return Task.CompletedTask;
     }
 
-    public void Dispose() => Disposed = true;
+    public void Dispose() => DisposedCount++;
   }
 }

@@ -26,6 +26,7 @@ public sealed class MoBroPluginWrapper : IDisposable
   private readonly string _storageDir;
   private IDictionary<string, string> _settings;
   private IMoBroPlugin? _plugin;
+  private bool _disposed;
 
   internal MoBroPluginWrapper(Type pluginType, IDictionary<string, string> settings, string storageDir, ILogger logger)
   {
@@ -50,8 +51,10 @@ public sealed class MoBroPluginWrapper : IDisposable
   /// be applied by the MoBro service)
   /// </summary>
   /// <param name="settings">The settings to apply</param>
+  /// <exception cref="ObjectDisposedException">The wrapper has already been disposed.</exception>
   public void ApplySettings(IDictionary<string, string> settings)
   {
+    ObjectDisposedException.ThrowIf(_disposed, this);
     _settings = Guard.Against.Null(settings);
     _logger.LogDebug("'ApplySettings' called");
     Init();
@@ -156,12 +159,21 @@ public sealed class MoBroPluginWrapper : IDisposable
     return (IMoBroPlugin)instance;
   }
 
-  /// <inheritdoc />
+  /// <summary>
+  /// Shuts down and disposes the wrapped plugin along with the scheduler.
+  /// Calling this method more than once has no further effect.
+  /// </summary>
   public void Dispose()
   {
+    if (_disposed) return;
+    _disposed = true;
+
     if (_moBroScheduler.IsValueCreated) (_moBroScheduler.Value as IDisposable)?.Dispose();
-    _plugin?.Shutdown();
-    _plugin?.ShutdownAsync().GetAwaiter().GetResult();
-    (_plugin as IDisposable)?.Dispose();
+
+    var plugin = _plugin;
+    _plugin = null;
+    plugin?.Shutdown();
+    plugin?.ShutdownAsync().GetAwaiter().GetResult();
+    (plugin as IDisposable)?.Dispose();
   }
 }
