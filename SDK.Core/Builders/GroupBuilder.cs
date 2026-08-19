@@ -63,11 +63,11 @@ public sealed class GroupBuilder :
   {
     return new Group
     {
-      Id = _id ?? throw new ArgumentNullException(nameof(_id)),
-      Label = _label ?? throw new ArgumentNullException(nameof(_label)),
+      Id = _id ?? throw new InvalidOperationException("Id not set"),
+      Label = _label ?? throw new InvalidOperationException("Label not set"),
       Description = _description,
       Icon = _icon,
-      SubGroups = _subGroups
+      SubGroups = [.._subGroups]
     };
   }
 

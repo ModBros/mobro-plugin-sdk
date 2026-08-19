@@ -20,6 +20,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * Item validation errors always reported the field 'Id' instead of the actual invalid field, and only the first error 
   was included in the message
 * The file manager did not confine file names to the plugin data directory
+* Building an item twice with the same builder returned items sharing the same backing collection 
+* Building an incomplete item threw an exception leaking the internal field name instead of a clear message
 
 ### Changed
 

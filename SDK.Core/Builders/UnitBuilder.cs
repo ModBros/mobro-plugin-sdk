@@ -64,11 +64,11 @@ public sealed class UnitBuilder :
   {
     return new Unit
     {
-      Label = _label ?? throw new ArgumentNullException(nameof(_label)),
-      Abbreviation = _abbreviation ?? throw new ArgumentNullException(nameof(_abbreviation)),
+      Label = _label ?? throw new InvalidOperationException("Label not set"),
+      Abbreviation = _abbreviation ?? throw new InvalidOperationException("Abbreviation not set"),
       Description = _description,
-      FromBaseFormula = _fromBaseFormula ?? throw new ArgumentNullException(nameof(_fromBaseFormula)),
-      ToBaseFormula = _toBaseFormula ?? throw new ArgumentNullException(nameof(_toBaseFormula))
+      FromBaseFormula = _fromBaseFormula ?? throw new InvalidOperationException("FromBaseFormula not set"),
+      ToBaseFormula = _toBaseFormula ?? throw new InvalidOperationException("ToBaseFormula not set")
     };
   }
 

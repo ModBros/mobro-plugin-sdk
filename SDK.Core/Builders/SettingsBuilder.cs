@@ -107,8 +107,8 @@ public sealed class SettingsBuilder :
   SettingsFieldNumber ITypeNumericStage.Build()
   {
     return new SettingsFieldNumber(
-      _name ?? throw new ArgumentNullException(nameof(_name)),
-      _label ?? throw new ArgumentNullException(nameof(_label)),
+      _name ?? throw new InvalidOperationException("Name not set"),
+      _label ?? throw new InvalidOperationException("Label not set"),
       _description,
       _required
     )
@@ -137,8 +137,8 @@ public sealed class SettingsBuilder :
   SettingsFieldString ITypeStringStage.Build()
   {
     return new SettingsFieldString(
-      _name ?? throw new ArgumentNullException(nameof(_name)),
-      _label ?? throw new ArgumentNullException(nameof(_label)),
+      _name ?? throw new InvalidOperationException("Name not set"),
+      _label ?? throw new InvalidOperationException("Label not set"),
       _description,
       _required
     )
@@ -159,8 +159,8 @@ public sealed class SettingsBuilder :
   public SettingsFieldCheckbox Build()
   {
     return new SettingsFieldCheckbox(
-      _name ?? throw new ArgumentNullException(nameof(_name)),
-      _label ?? throw new ArgumentNullException(nameof(_label)),
+      _name ?? throw new InvalidOperationException("Name not set"),
+      _label ?? throw new InvalidOperationException("Label not set"),
       _description,
       _required
     )
@@ -191,14 +191,14 @@ public sealed class SettingsBuilder :
   SettingsFieldSelect ITypeSelectStage.Build()
   {
     return new SettingsFieldSelect(
-      _name ?? throw new ArgumentNullException(nameof(_name)),
-      _label ?? throw new ArgumentNullException(nameof(_label)),
+      _name ?? throw new InvalidOperationException("Name not set"),
+      _label ?? throw new InvalidOperationException("Label not set"),
       _description,
       _required
     )
     {
       DefaultValue = (string?)_defaultValue,
-      Options = _selectOptions ?? new List<SettingsFieldSelectOption>(0)
+      Options = _selectOptions is null ? [] : [.._selectOptions]
     };
   }
 

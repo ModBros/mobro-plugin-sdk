@@ -64,11 +64,11 @@ public sealed class CategoryBuilder :
   {
     return new Category
     {
-      Id = _id ?? throw new ArgumentNullException(nameof(_id)),
-      Label = _label ?? throw new ArgumentNullException(nameof(_label)),
+      Id = _id ?? throw new InvalidOperationException("Id not set"),
+      Label = _label ?? throw new InvalidOperationException("Label not set"),
       Description = _description,
       Icon = _icon,
-      SubCategories = _subCategories
+      SubCategories = [.._subCategories]
     };
   }
 

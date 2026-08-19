@@ -84,9 +84,9 @@ public sealed class ResourceBuilder :
   public Image Build()
   {
     return new Image(
-      _id ?? throw new ArgumentNullException(nameof(_id)),
+      _id ?? throw new InvalidOperationException("Id not set"),
       _alt,
-      _imageRelativePath ?? throw new ArgumentNullException(nameof(_imageRelativePath))
+      _imageRelativePath ?? throw new InvalidOperationException("ImageRelativePath not set")
     );
   }
 

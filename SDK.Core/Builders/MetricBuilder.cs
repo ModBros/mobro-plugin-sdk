@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using MoBro.Plugin.SDK.Enums;
 using MoBro.Plugin.SDK.Models.Categories;
 using MoBro.Plugin.SDK.Models.Metrics;
@@ -149,10 +149,10 @@ public sealed class MetricBuilder :
   {
     return new Metric
     {
-      Id = _id ?? throw new ArgumentNullException(nameof(_id)),
-      Label = _label ?? throw new ArgumentNullException(nameof(_label)),
-      TypeId = _typeId ?? throw new ArgumentNullException(nameof(_typeId)),
-      CategoryId = _categoryId ?? throw new ArgumentNullException(nameof(_categoryId)),
+      Id = _id ?? throw new InvalidOperationException("Id not set"),
+      Label = _label ?? throw new InvalidOperationException("Label not set"),
+      TypeId = _typeId ?? throw new InvalidOperationException("TypeId not set"),
+      CategoryId = _categoryId ?? throw new InvalidOperationException("CategoryId not set"),
       Description = _description,
       GroupId = _groupId,
       IsStatic = _static

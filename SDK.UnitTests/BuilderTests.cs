@@ -1,5 +1,6 @@
 using MoBro.Plugin.SDK.Builders;
 using MoBro.Plugin.SDK.Enums;
+using MoBro.Plugin.SDK.Models.Settings;
 
 namespace MoBro.SDK.UnitTests;
 
@@ -196,5 +197,114 @@ public class BuilderTests
     Assert.Equal("category1", action.CategoryId);
     Assert.Equal("group1", action.GroupId);
     Assert.Equal("metric1", action.MetricId);
+  }
+
+  [Fact]
+  public void ReusedBuilderDoesNotShareCollections()
+  {
+    var actionBuilder = MoBroItem.CreateAction()
+      .WithId("action1")
+      .WithLabel("label")
+      .OfCategory("category1")
+      .OfNoGroup()
+      .WithNoMetric()
+      .WithHandler(_ => { })
+      .WithSetting(s => s
+        .WithName("setting1")
+        .WithLabel("label")
+        .OfTypeCheckbox()
+        .Build());
+
+    var action1 = actionBuilder.Build();
+    var action2 = actionBuilder.Build();
+
+    Assert.NotSame(action1.Settings, action2.Settings);
+    Assert.Single(action1.Settings);
+    Assert.Single(action2.Settings);
+
+    var typeBuilder = MoBroItem.CreateMetricType()
+      .WithId("type1")
+      .WithLabel("label")
+      .OfValueType(MetricValueType.Numeric)
+      .WithBaseUnit(bu => bu
+        .WithLabel("BaseUnit")
+        .WithAbbreviation("BU")
+        .Build())
+      .WithDerivedUnit(u => u
+        .WithConversionFormula("x = x/2", "x = x*2")
+        .WithLabel("Unit1")
+        .WithAbbreviation("U1")
+        .Build());
+
+    var type1 = typeBuilder.Build();
+    var type2 = typeBuilder.Build();
+
+    Assert.NotSame(type1.Units, type2.Units);
+    Assert.Single(type1.Units!);
+    Assert.Single(type2.Units!);
+
+    var categoryBuilder = MoBroItem.CreateCategory()
+      .WithId("category1")
+      .WithLabel("label")
+      .WithSubCategory(sub => sub
+        .WithId("sub1")
+        .WithLabel("subcategory1")
+        .Build());
+
+    var category1 = categoryBuilder.Build();
+    var category2 = categoryBuilder.Build();
+
+    Assert.NotSame(category1.SubCategories, category2.SubCategories);
+    Assert.Single(category1.SubCategories!);
+    Assert.Single(category2.SubCategories!);
+
+    var groupBuilder = MoBroItem.CreateGroup()
+      .WithId("group1")
+      .WithLabel("label")
+      .WithSubGroup(sub => sub
+        .WithId("sub1")
+        .WithLabel("subgroup1")
+        .Build());
+
+    var group1 = groupBuilder.Build();
+    var group2 = groupBuilder.Build();
+
+    Assert.NotSame(group1.SubGroups, group2.SubGroups);
+    Assert.Single(group1.SubGroups!);
+    Assert.Single(group2.SubGroups!);
+  }
+
+  [Fact]
+  public void ReusedSettingsBuilderDoesNotShareSelectOptions()
+  {
+    var builder = MoBroItem.CreateAction()
+      .WithId("action1")
+      .WithLabel("label")
+      .OfCategory("category1")
+      .OfNoGroup()
+      .WithNoMetric()
+      .WithHandler(_ => { });
+
+    SettingsFieldSelect? select1 = null;
+    SettingsFieldSelect? select2 = null;
+    builder.WithSetting(s =>
+    {
+      var stage = s
+        .WithName("setting1")
+        .WithLabel("label")
+        .OfTypeSelect()
+        .WithOption("label1", "value1");
+      select1 = stage.Build();
+      select2 = stage.Build();
+      return select1;
+    });
+
+    Assert.NotNull(select1);
+    Assert.NotNull(select2);
+    Assert.NotSame(select1.Options, select2.Options);
+
+    select1.AddOption("label2", "value2");
+    Assert.Equal(2, select1.Options.Count);
+    Assert.Single(select2.Options);
   }
 }

@@ -20,7 +20,7 @@ public sealed class TypeBuilder :
   private string? _description;
   private string? _icon;
   private Unit? _baseUnit;
-  private List<Unit> _units = new();
+  private readonly List<Unit> _units = new();
 
   private TypeBuilder()
   {
@@ -83,13 +83,13 @@ public sealed class TypeBuilder :
   {
     return new MetricType
     {
-      Id = _id ?? throw new ArgumentNullException(nameof(_id)),
-      Label = _label ?? throw new ArgumentNullException(nameof(_label)),
-      ValueType = _valueType ?? throw new ArgumentNullException(nameof(_valueType)),
+      Id = _id ?? throw new InvalidOperationException("Id not set"),
+      Label = _label ?? throw new InvalidOperationException("Label not set"),
+      ValueType = _valueType ?? throw new InvalidOperationException("ValueType not set"),
       Description = _description,
       Icon = _icon,
       BaseUnit = _baseUnit,
-      Units = _units
+      Units = [.._units]
     };
   }
 
