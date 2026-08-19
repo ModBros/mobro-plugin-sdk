@@ -1,4 +1,4 @@
-using MoBro.Plugin.SDK.Exceptions;
+﻿using MoBro.Plugin.SDK.Exceptions;
 using MoBro.Plugin.SDK.Services;
 
 namespace MoBro.SDK.UnitTests;
@@ -69,6 +69,48 @@ public class MoBroSettingsTests
     Assert.Throws<ArgumentException>(() => _settings.GetValue<string>(""));
     Assert.Throws<ArgumentException>(() => _settings.GetValue("", "default"));
     Assert.Throws<ArgumentException>(() => _settings.TryGetValue<string>("", out _));
+  }
+
+  [Fact]
+  public void GetValueOfUnparsableValueThrowsPluginSettingsExceptionTest()
+  {
+    Assert.Throws<PluginSettingsException>(() => _settings.GetValue<int>("string"));
+    Assert.Throws<PluginSettingsException>(() => _settings.GetValue<bool>("string"));
+    Assert.Throws<PluginSettingsException>(() => _settings.GetValue<double>("string"));
+  }
+
+  [Fact]
+  public void GetValueWithDefaultOfUnparsableValueThrowsPluginSettingsExceptionTest()
+  {
+    Assert.Throws<PluginSettingsException>(() => _settings.GetValue("string", 5));
+  }
+
+  [Fact]
+  public void TryGetValueOfUnparsableValueReturnsFalseTest()
+  {
+    Assert.False(_settings.TryGetValue<int>("string", out var intValue));
+    Assert.Equal(default, intValue);
+
+    Assert.False(_settings.TryGetValue<bool>("string", out var boolValue));
+    Assert.Equal(default, boolValue);
+
+    Assert.False(_settings.TryGetValue<double>("string", out var doubleValue));
+    Assert.Equal(default, doubleValue);
+  }
+
+  [Fact]
+  public void TryGetValueOfUnsupportedTypeThrowsTest()
+  {
+    Assert.Throws<PluginSettingsException>(() => _settings.TryGetValue<DateTime>("string", out _));
+  }
+
+  [Fact]
+  public void IntIsParsedCultureInvariantTest()
+  {
+    var settings = new MoBroSettings(new Dictionary<string, string> { { "int", "1234" } });
+
+    Assert.Equal(1234, settings.GetValue<int>("int"));
+    Assert.True(settings.TryGetValue<int>("int", out _));
   }
 
   [Fact]

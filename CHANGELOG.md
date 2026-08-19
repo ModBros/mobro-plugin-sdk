@@ -26,6 +26,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * Scheduling a task on an already disposed scheduler threw an ObjectDisposedException about an internal semaphore
   instead of a clear message
 * The persistence manager was not thread safe
+* Reading a settings value that could not be parsed threw a raw FormatException instead of a
+  PluginSettingsException, and TryGetValue threw instead of returning false
+* Integer settings values were parsed using the current culture instead of the invariant culture
 
 ### Changed
 

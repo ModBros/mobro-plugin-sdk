@@ -1,5 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Globalization;
 using Ardalis.GuardClauses;
@@ -48,18 +47,60 @@ public sealed class MoBroSettings : IMoBroSettings
       return false;
     }
 
-    value = ParseValue<T>(key, val);
-    return value != null;
+    return TryParseValue<T>(key, val, out value);
   }
 
   private static T ParseValue<T>(string key, string value)
   {
+    if (TryParseValue<T>(key, value, out var parsed)) return parsed!;
+
+    throw new PluginSettingsException(key, $"Failed to parse settings value of '{key}' as '{typeof(T)}'", null);
+  }
+
+  private static bool TryParseValue<T>(string key, string value, out T? parsed)
+  {
     var t = typeof(T);
-    if (t == typeof(string)) return (T)Convert.ChangeType(value, t);
-    if (t == typeof(int)) return (T)Convert.ChangeType(int.Parse(value), t);
-    if (t == typeof(bool)) return (T)Convert.ChangeType(bool.Parse(value), t);
+    if (t == typeof(string))
+    {
+      parsed = (T)(object)value;
+      return true;
+    }
+
+    if (t == typeof(int))
+    {
+      if (int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var i))
+      {
+        parsed = (T)(object)i;
+        return true;
+      }
+
+      parsed = default;
+      return false;
+    }
+
+    if (t == typeof(bool))
+    {
+      if (bool.TryParse(value, out var b))
+      {
+        parsed = (T)(object)b;
+        return true;
+      }
+
+      parsed = default;
+      return false;
+    }
+
     if (t == typeof(double))
-      return (T)Convert.ChangeType(double.Parse(value, NumberStyles.Float, CultureInfo.InvariantCulture), t);
+    {
+      if (double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out var d))
+      {
+        parsed = (T)(object)d;
+        return true;
+      }
+
+      parsed = default;
+      return false;
+    }
 
     throw new PluginSettingsException(key, $"Unsupported settings type '{t}'", null);
   }
