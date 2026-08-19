@@ -151,6 +151,73 @@ public class MetricValueValidationTests
     Assert.Equal(MetricValueType.Boolean, CoreMetricType.Boolean.GetValueType());
   }
 
+  [Fact]
+  public void ReRegisteringMetricWithDifferentTypeIsPickedUpTest()
+  {
+    RegisterMetric(CoreMetricType.Numeric);
+    _service.UpdateMetricValue("m1", 42);
+
+    // re-register the same metric with a different type
+    RegisterMetric(CoreMetricType.Text);
+
+    _service.UpdateMetricValue("m1", "some text");
+    Assert.Equal("some text", _service.GetMetricValue("m1")?.Value);
+    Assert.Throws<MetricValueValidationException>(() => _service.UpdateMetricValue("m1", 42));
+  }
+
+  [Fact]
+  public void ReRegisteringMetricTypeWithDifferentValueTypeIsPickedUpTest()
+  {
+    RegisterCustomType(MetricValueType.Numeric);
+    _service.UpdateMetricValue("m1", 42);
+
+    // re-register the same metric type with a different value type
+    RegisterCustomType(MetricValueType.String);
+
+    _service.UpdateMetricValue("m1", "some text");
+    Assert.Equal("some text", _service.GetMetricValue("m1")?.Value);
+    Assert.Throws<MetricValueValidationException>(() => _service.UpdateMetricValue("m1", 42));
+  }
+
+  [Fact]
+  public void ValueOfUnregisteredMetricIsRejectedTest()
+  {
+    RegisterMetric(CoreMetricType.Numeric);
+    _service.UpdateMetricValue("m1", 42);
+
+    _service.Unregister("m1");
+
+    Assert.Throws<MetricValueValidationException>(() => _service.UpdateMetricValue("m1", 42));
+  }
+
+  [Fact]
+  public void ValueAfterClearedRegistrationIsRejectedTest()
+  {
+    RegisterMetric(CoreMetricType.Numeric);
+    _service.UpdateMetricValue("m1", 42);
+
+    _service.ClearRegistration();
+
+    Assert.Throws<MetricValueValidationException>(() => _service.UpdateMetricValue("m1", 42));
+  }
+
+  private void RegisterCustomType(MetricValueType valueType)
+  {
+    _service.Register(MoBroItem.CreateMetricType()
+      .WithId("custom.type")
+      .WithLabel("label")
+      .OfValueType(valueType)
+      .Build());
+    _service.Register(MoBroItem.CreateMetric()
+      .WithId("m1")
+      .WithLabel("label")
+      .OfType("custom.type")
+      .OfCategory(CoreCategory.Miscellaneous)
+      .OfNoGroup()
+      .AsDynamicValue()
+      .Build());
+  }
+
   private void RegisterMetric(CoreMetricType type)
   {
     _service.Register(MoBroItem.CreateMetric()

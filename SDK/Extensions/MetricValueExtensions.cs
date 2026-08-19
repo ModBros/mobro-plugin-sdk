@@ -22,46 +22,57 @@ internal static class MetricValueExtensions
   );
 
   /// <summary>
-  /// Validates a <see cref="MetricValue"/>
+  /// Resolves the <see cref="MetricValueType"/> a value of the metric with the given id must conform to.
   /// </summary>
-  /// <param name="metricValue">The <see cref="MetricValue"/></param>
   /// <param name="mobroService">The <see cref="IMoBroService"/> instance</param>
-  /// <exception cref="MetricValueValidationException">In case the value is invalid</exception>
-  internal static void Validate(this in MetricValue metricValue, IMoBroService mobroService)
+  /// <param name="metricId">The id of the metric</param>
+  /// <returns>The <see cref="MetricValueType"/> of the metric</returns>
+  /// <exception cref="MetricValueValidationException">
+  /// In case the id is invalid, the metric is not registered or its type is unknown
+  /// </exception>
+  internal static MetricValueType ResolveValueType(this IMoBroService mobroService, string metricId)
   {
     // check for valid id
-    if (!IdValidationRegex.IsMatch(metricValue.Id))
+    if (!IdValidationRegex.IsMatch(metricId))
     {
-      throw new MetricValueValidationException(metricValue.Id, $"Invalid id for metric value: {metricValue.Id}");
+      throw new MetricValueValidationException(metricId, $"Invalid id for metric value: {metricId}");
     }
 
     // check whether metric is registered
-    if (!mobroService.TryGet<Metric>(metricValue.Id, out var metric))
+    if (!mobroService.TryGet<Metric>(metricId, out var metric))
     {
-      throw new MetricValueValidationException(metricValue.Id,
-        $"Unexpected metric value. Metric with id {metricValue.Id} not registered");
+      throw new MetricValueValidationException(metricId,
+        $"Unexpected metric value. Metric with id {metricId} not registered");
     }
 
     // get ValueType of metric
-    MetricValueType valueType;
     if (mobroService.TryGet<MetricType>(metric.TypeId, out var type))
     {
-      valueType = type.ValueType;
-    }
-    else if (Enum.TryParse<CoreMetricType>(metric.TypeId, true, out var coreType))
-    {
-      valueType = coreType.GetValueType();
-    }
-    else if (metric.TypeId.Length == 3 && Enum.TryParse<CoreMetricTypeCurrency>(metric.TypeId, true, out _))
-    {
-      valueType = MetricValueType.Currency;
-    }
-    else
-    {
-      throw new MetricValueValidationException(metricValue.Id,
-        $"Unknown type '{metric.TypeId}' for metric {metricValue.Id}");
+      return type.ValueType;
     }
 
+    if (Enum.TryParse<CoreMetricType>(metric.TypeId, true, out var coreType))
+    {
+      return coreType.GetValueType();
+    }
+
+    if (metric.TypeId.Length == 3 && Enum.TryParse<CoreMetricTypeCurrency>(metric.TypeId, true, out _))
+    {
+      return MetricValueType.Currency;
+    }
+
+    throw new MetricValueValidationException(metricId, $"Unknown type '{metric.TypeId}' for metric {metricId}");
+  }
+
+  /// <summary>
+  /// Validates a <see cref="MetricValue"/> against the <see cref="MetricValueType"/> of its metric.
+  /// </summary>
+  /// <param name="metricValue">The <see cref="MetricValue"/></param>
+  /// <param name="valueType">The <see cref="MetricValueType"/> the value must conform to</param>
+  /// <param name="mobroService">The <see cref="IMoBroService"/> instance</param>
+  /// <exception cref="MetricValueValidationException">In case the value is invalid</exception>
+  internal static void Validate(this in MetricValue metricValue, MetricValueType valueType, IMoBroService mobroService)
+  {
     // no additional validation for null values
     if (metricValue.Value is null) return;
 

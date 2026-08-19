@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+* Cache the resolved value type per metric to speed up metric value updates
 * Extended unit test coverage (services, settings, item and metric value validation, plugin wrapper)
 * Updated dependencies
 

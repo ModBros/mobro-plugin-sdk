@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
@@ -22,6 +22,9 @@ public sealed class MoBroService : IMoBroService
   private readonly IDictionary<string, IMoBroItem> _items;
   private readonly IDictionary<string, MetricValue> _metricValues;
 
+  // resolving the value type of a metric requires multiple lookups, so it is cached for the value updates
+  private readonly IDictionary<string, MetricValueType> _metricValueTypes;
+
   private const int IdShortenLength = 36;
 
   /// <summary>
@@ -33,6 +36,7 @@ public sealed class MoBroService : IMoBroService
     _logger = logger;
     _items = new ConcurrentDictionary<string, IMoBroItem>();
     _metricValues = new ConcurrentDictionary<string, MetricValue>();
+    _metricValueTypes = new ConcurrentDictionary<string, MetricValueType>();
   }
 
   /// <inheritdoc />
@@ -51,6 +55,7 @@ public sealed class MoBroService : IMoBroService
     _items[item.Id] = item
       .TruncateLabels()
       .Validate(this);
+    _metricValueTypes.Clear();
 
     _logger.LogInformation("Registered {ItemType}: {ItemId}", item.GetType().Name, item.Id);
     if (item.Id.Length > IdShortenLength)
@@ -76,6 +81,7 @@ public sealed class MoBroService : IMoBroService
   {
     _items.Remove(Guard.Against.NullOrEmpty(id));
     _metricValues.Remove(id);
+    _metricValueTypes.Clear();
     _logger.LogInformation("Unregistered Item: {ItemId}", id);
   }
 
@@ -112,6 +118,7 @@ public sealed class MoBroService : IMoBroService
   {
     _items.Clear();
     _metricValues.Clear();
+    _metricValueTypes.Clear();
     _logger.LogInformation("Cleared all registrations");
   }
 
@@ -127,7 +134,7 @@ public sealed class MoBroService : IMoBroService
   /// <inheritdoc />
   public void UpdateMetricValue(in MetricValue value)
   {
-    Guard.Against.Null(value).Validate(this);
+    Guard.Against.Null(value).Validate(GetMetricValueType(value.Id), this);
     _metricValues[value.Id] = value;
     _logger.LogDebug("Value of metric {MetricId} updated to: {MetricValue}", value.Id, value.Value);
   }
@@ -154,6 +161,24 @@ public sealed class MoBroService : IMoBroService
   public MetricValue? GetMetricValue(string id)
   {
     return _metricValues.TryGetValue(Guard.Against.NullOrEmpty(id), out var knownValue) ? knownValue : null;
+  }
+
+  /// <summary>
+  /// Gets the <see cref="MetricValueType"/> of the metric with the given id from the cache, resolving and caching
+  /// it if not yet present. The cache is invalidated whenever the registered items change.
+  /// </summary>
+  /// <param name="metricId">The id of the metric</param>
+  /// <returns>The <see cref="MetricValueType"/> of the metric</returns>
+  /// <exception cref="MetricValueValidationException">
+  /// In case the id is invalid, the metric is not registered or its type is unknown
+  /// </exception>
+  private MetricValueType GetMetricValueType(string metricId)
+  {
+    if (_metricValueTypes.TryGetValue(metricId, out var cached)) return cached;
+
+    var valueType = this.ResolveValueType(metricId);
+    _metricValueTypes[metricId] = valueType;
+    return valueType;
   }
 
   /// <inheritdoc />
