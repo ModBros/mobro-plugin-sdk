@@ -5,7 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## Unreleased
+## 1.2.0 - 2026-09-06
+
+### Added
+
+* MoBroScheduler now implements IDisposable 
+
+### Changed
+
+* Cache the resolved value type per metric to speed up metric value updates
+* Extended unit test coverage (services, settings, item and metric value validation, plugin wrapper)
+* Updated dependencies
+* Reuse existing persistence and file manager instances when applying new settings instead of creating new ones
 
 ### Fixed
 
@@ -17,10 +28,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * Multiple MoBroScheduler instances shared one process wide Quartz scheduler
 * Deserializing a MetricValue failed if the value was a JSON object or array, or if unknown properties were present
 * Clearing the persistence manager left the data files of the cleared entries behind on disk
-* Item validation errors always reported the field 'Id' instead of the actual invalid field, and only the first error 
+* Item validation errors always reported the field 'Id' instead of the actual invalid field, and only the first error
   was included in the message
 * The file manager did not confine file names to the plugin data directory
-* Building an item twice with the same builder returned items sharing the same backing collection 
+* Building an item twice with the same builder returned items sharing the same backing collection
 * Building an incomplete item threw an exception leaking the internal field name instead of a clear message
 * Disposing the plugin wrapper more than once shut down the plugin repeatedly instead of being a no-op
 * Scheduling a task on an already disposed scheduler threw an ObjectDisposedException about an internal semaphore
@@ -29,13 +40,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * Reading a settings value that could not be parsed threw a raw FormatException instead of a
   PluginSettingsException, and TryGetValue threw instead of returning false
 * Integer settings values were parsed using the current culture instead of the invariant culture
-
-### Changed
-
-* Cache the resolved value type per metric to speed up metric value updates
-* Extended unit test coverage (services, settings, item and metric value validation, plugin wrapper)
-* Updated dependencies
-* Reuse existing persistence and file manager instances when applying new settings instead of creating new ones
 
 ## 1.1.1 - 2026-02-10
 
@@ -52,9 +56,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 * Set target to net10.0
- * Updated dependencies 
+* Updated dependencies
 
-## 1.0.3 - 2025-06-12 
+## 1.0.3 - 2025-06-12
 
 ### Added
 
