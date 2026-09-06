@@ -98,12 +98,12 @@ public class MoBroPluginWrapperTests : IDisposable
   }
 
   [Fact]
-  public void DisposeShutsDownPluginAndSchedulerTest()
+  public async Task DisposeShutsDownPluginAndSchedulerTest()
   {
     var wrapper = Build<SchedulingPlugin>();
     var plugin = (SchedulingPlugin)wrapper.GetPlugin()!;
 
-    Task.Delay(300).Wait();
+    await Task.Delay(300);
     Assert.True(plugin.Ticks > 0);
 
     wrapper.Dispose();
@@ -114,7 +114,7 @@ public class MoBroPluginWrapperTests : IDisposable
 
     // no further jobs may fire after the wrapper has been disposed
     var ticksAfterDispose = plugin.Ticks;
-    Task.Delay(300).Wait();
+    await Task.Delay(300);
     Assert.Equal(ticksAfterDispose, plugin.Ticks);
   }
 
