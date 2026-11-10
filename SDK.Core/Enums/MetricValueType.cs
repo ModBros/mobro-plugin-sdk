@@ -11,7 +11,8 @@ public enum MetricValueType
   Custom,
 
   /// <summary>
-  /// A simple string value
+  /// A simple string value. MoBro caps it at 1024 characters and removes HTML tags; JSON and XML values are
+  /// rejected.
   /// </summary>
   String,
 

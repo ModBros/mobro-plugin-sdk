@@ -121,9 +121,15 @@ internal static class MetricValueExtensions
 
   private static void ValidateString(MetricValue metricValue)
   {
-    if (metricValue.Value is not string)
+    if (metricValue.Value is not string stringValue)
     {
       throw InvalidType(MetricValueType.String, metricValue);
+    }
+
+    if (stringValue.IsJsonOrXml())
+    {
+      throw new MetricValueValidationException(metricValue.Id,
+        $"Value of text metric '{metricValue.Id}' is JSON or XML, which MoBro rejects");
     }
   }
 

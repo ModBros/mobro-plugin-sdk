@@ -26,6 +26,8 @@ public class MetricValueValidationTests
   [InlineData(CoreMetricType.Numeric, "13.37")]
   [InlineData(CoreMetricType.Temperature, 21)]
   [InlineData(CoreMetricType.Text, "some text")]
+  [InlineData(CoreMetricType.Text, "[WARN] disk {almost} full")]
+  [InlineData(CoreMetricType.Text, "<b>bold</b>")]
   [InlineData(CoreMetricType.Duration, "PT1H30M")]
   [InlineData(CoreMetricType.DateTime, "2024-01-01T12:00:00+00:00")]
   [InlineData(CoreMetricType.Date, "2024-01-01")]
@@ -42,6 +44,10 @@ public class MetricValueValidationTests
   }
 
   [Theory]
+  [InlineData(CoreMetricType.Text, "{\"a\": 1}")]
+  [InlineData(CoreMetricType.Text, " [1, 2] ")]
+  [InlineData(CoreMetricType.Text, "<?xml version=\"1.0\"?><root/>")]
+  [InlineData(CoreMetricType.Text, "<config><value>1</value></config>")]
   [InlineData(CoreMetricType.Numeric, "not a number")]
   [InlineData(CoreMetricType.Numeric, true)]
   [InlineData(CoreMetricType.Text, 42)]
