@@ -1,3 +1,4 @@
+using MoBro.Plugin.SDK.Enums;
 using MoBro.Plugin.SDK.Extensions;
 
 namespace MoBro.SDK.UnitTests;
@@ -22,5 +23,18 @@ public class StringExtensionsTests
   public void TruncateTest(string input, int maxLength, string expected)
   {
     Assert.Equal(expected, input.Truncate(maxLength));
+  }
+
+  [Theory]
+  [InlineData("usd", true)]
+  [InlineData("USD", true)]
+  [InlineData("0", false)]
+  [InlineData("usd,eur", false)]
+  [InlineData("xyz", false)]
+  [InlineData(null, false)]
+  public void IsCoreIdOnlyAcceptsNamesTest(string? id, bool expected)
+  {
+    // MoBro resolves core ids by name only - Enum.TryParse would also take numbers and comma separated names
+    Assert.Equal(expected, id.IsCoreId<CoreMetricTypeCurrency>());
   }
 }

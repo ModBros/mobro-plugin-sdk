@@ -119,7 +119,7 @@ internal static class MoBroItemExtensions
       throw new MoBroItemValidationException(category.Id, nameof(category.Id), $"Invalid Id '{category.Id}' for category");
     }
 
-    if (Enum.TryParse<CoreCategory>(category.Id, true, out _))
+    if (category.Id.IsCoreId<CoreCategory>())
     {
       throw new MoBroItemValidationException(category.Id, nameof(category.Id),
         $"Cannot overwrite core category '{category.Id}'");
@@ -200,12 +200,12 @@ internal static class MoBroItemExtensions
       throw new MoBroItemValidationException(type.Id, nameof(type.Label), $"Empty label for MetricType '{type.Id}'");
     }
 
-    if (Enum.TryParse<CoreMetricType>(type.Id, true, out _))
+    if (type.Id.IsCoreId<CoreMetricType>())
     {
       throw new MoBroItemValidationException(type.Id, nameof(type.Id), $"Cannot overwrite core MetricType '{type.Id}'");
     }
 
-    if (type.Id.Length == 3 && Enum.TryParse<CoreMetricTypeCurrency>(type.Id, true, out _))
+    if (type.Id.IsCoreId<CoreMetricTypeCurrency>())
     {
       throw new MoBroItemValidationException(type.Id, nameof(type.Id),
         $"Cannot overwrite core MetricType currency '{type.Id}'");
@@ -277,7 +277,7 @@ internal static class MoBroItemExtensions
     }
 
     if (!itemRegister.TryGet<Category>(metric.CategoryId, out _) &&
-        !Enum.TryParse<CoreCategory>(metric.CategoryId, true, out _))
+        !metric.CategoryId.IsCoreId<CoreCategory>())
     {
       throw new MoBroItemValidationException(metric.Id, nameof(metric.CategoryId),
         $"Metric '{metric.Id}' references not registered category '{metric.CategoryId}'");
@@ -313,7 +313,7 @@ internal static class MoBroItemExtensions
     }
 
     if (!itemRegister.TryGet<Category>(action.CategoryId, out _) &&
-        !Enum.TryParse<CoreCategory>(action.CategoryId, true, out _))
+        !action.CategoryId.IsCoreId<CoreCategory>())
     {
       throw new MoBroItemValidationException(action.Id, nameof(action.CategoryId),
         $"Action '{action.Id}' references not registered category '{action.CategoryId}'");
@@ -358,8 +358,8 @@ internal static class MoBroItemExtensions
 
   private static bool IsCoreType(string id)
   {
-    return Enum.TryParse<CoreMetricType>(id, true, out _) ||
-           (id.Length == 3 && Enum.TryParse<CoreMetricTypeCurrency>(id, true, out _));
+    return id.IsCoreId<CoreMetricType>() ||
+           id.IsCoreId<CoreMetricTypeCurrency>();
   }
 
   private static int GetMaxLength(Type type, string property)

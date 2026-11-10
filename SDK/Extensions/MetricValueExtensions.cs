@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Globalization;
 using System.Text.RegularExpressions;
+using System.Xml;
 using MoBro.Plugin.SDK.Enums;
 using MoBro.Plugin.SDK.Exceptions;
 using MoBro.Plugin.SDK.Models.Metrics;
@@ -51,12 +52,12 @@ internal static class MetricValueExtensions
       return type.ValueType;
     }
 
-    if (Enum.TryParse<CoreMetricType>(metric.TypeId, true, out var coreType))
+    if (metric.TypeId.TryParseCoreId<CoreMetricType>(out var coreType))
     {
       return coreType.GetValueType();
     }
 
-    if (metric.TypeId.Length == 3 && Enum.TryParse<CoreMetricTypeCurrency>(metric.TypeId, true, out _))
+    if (metric.TypeId.IsCoreId<CoreMetricTypeCurrency>())
     {
       return MetricValueType.Currency;
     }
@@ -148,7 +149,7 @@ internal static class MetricValueExtensions
       case TimeSpan:
         break;
       case string str:
-        if (!Iso8601DurationRegex.IsMatch(str))
+        if (!IsIso8601Duration(str))
         {
           throw new MetricValueValidationException(metricValue.Id,
             $"Duration value for metric '{metricValue.Id}' does not conform to ISO8601");
@@ -157,6 +158,22 @@ internal static class MetricValueExtensions
         break;
       default:
         throw InvalidType(MetricValueType.Duration, metricValue);
+    }
+  }
+
+  // MoBro converts the duration with XmlConvert, which has no weeks and throws beyond the range of TimeSpan - both
+  // pass the regex
+  private static bool IsIso8601Duration(string value)
+  {
+    if (!Iso8601DurationRegex.IsMatch(value)) return false;
+    try
+    {
+      XmlConvert.ToTimeSpan(value);
+      return true;
+    }
+    catch (Exception e) when (e is FormatException or OverflowException)
+    {
+      return false;
     }
   }
 

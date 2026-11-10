@@ -12,6 +12,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * Text metric values that are JSON or XML are rejected, as MoBro rejects them. Documented that MoBro caps text values
   at 1024 characters and removes HTML tags
 
+### Fixed
+
+* Metric value validation matches MoBro's:
+  * a text value that only becomes JSON once its HTML tags are removed (e.g. `<b>{"a": 1}</b>`) is rejected
+  * an ISO 8601 duration in weeks (`P1W`) or beyond the range of `TimeSpan` is rejected
+  * core metric type, currency and category ids are only recognized by name, not by number (`"3"`) or as a comma
+    separated list. This applies to item registration as well
+
 ## 1.2.0 - 2026-09-06
 
 ### Added

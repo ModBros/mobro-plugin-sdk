@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using System.Xml;
 
 namespace MoBro.Plugin.SDK.Extensions;
@@ -12,6 +13,9 @@ namespace MoBro.Plugin.SDK.Extensions;
 /// </summary>
 internal static class MetricTextExtensions
 {
+  // what MoBro removes from text values: HTML tags and control characters (except tab and line breaks)
+  private static readonly Regex StripRegex = new(@"<[^<>]*>|[\p{Cc}-[\t\n\r]]", RegexOptions.Compiled);
+
   private static readonly JsonDocumentOptions JsonOptions = new()
   {
     AllowTrailingCommas = true,
@@ -40,9 +44,16 @@ internal static class MetricTextExtensions
   };
 
   /// <summary>
-  /// Whether the value is a JSON object or array, or an XML document (plain HTML markup is not XML here).
+  /// Whether the value is a JSON object or array, or an XML document (plain HTML markup is not XML here) - either
+  /// as it is, or once MoBro removed its HTML tags (e.g. '&lt;b&gt;{"a": 1}&lt;/b&gt;').
   /// </summary>
   internal static bool IsJsonOrXml(this string value)
+  {
+    return IsJsonOrXmlAsIs(value) ||
+           IsJsonOrXmlAsIs(StripRegex.Replace(value, string.Empty).Replace("<", string.Empty));
+  }
+
+  private static bool IsJsonOrXmlAsIs(string value)
   {
     var trimmed = value.AsSpan().Trim();
     return IsJson(trimmed) || IsXml(trimmed);
