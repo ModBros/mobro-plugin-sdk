@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+### Added
+
+* Metrics with a `Custom` value type accept values, without validation (they were rejected before)
+
 ### Changed
 
 * Text metric values that are JSON or XML are rejected, as MoBro rejects them. Documented that MoBro caps text values

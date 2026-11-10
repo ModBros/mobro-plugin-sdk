@@ -81,7 +81,7 @@ internal static class MetricValueExtensions
     switch (valueType)
     {
       case MetricValueType.Custom:
-        ValidateCustom(metricValue);
+        // passed through as they are, without validation
         break;
       case MetricValueType.String:
         ValidateString(metricValue);
@@ -112,12 +112,6 @@ internal static class MetricValueExtensions
         throw new MetricValueValidationException(metricValue.Id,
           $"Unknown metric value type '{valueType}' for metric '{metricValue.Id}'");
     }
-  }
-
-  private static void ValidateCustom(MetricValue metricValue)
-  {
-    throw new MetricValueValidationException(metricValue.Id,
-      $"Metric values of type '{MetricValueType.Custom}' currently not supported");
   }
 
   private static void ValidateString(MetricValue metricValue)

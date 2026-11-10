@@ -6,7 +6,8 @@
 public enum MetricValueType
 {
   /// <summary>
-  /// A custom value (custom poco,...)
+  /// A custom value (custom poco,...). Not validated: MoBro passes a string through as it is and serializes anything
+  /// else to JSON.
   /// </summary>
   Custom,
 

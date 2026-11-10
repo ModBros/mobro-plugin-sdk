@@ -104,7 +104,7 @@ public class MetricValueValidationTests
   }
 
   [Fact]
-  public void CustomValueTypeIsRejectedTest()
+  public void CustomValueIsPassedThroughWithoutValidationTest()
   {
     _service.Register(MoBroItem.CreateMetricType()
       .WithId("custom.type")
@@ -120,7 +120,11 @@ public class MetricValueValidationTests
       .AsDynamicValue()
       .Build());
 
-    Assert.Throws<MetricValueValidationException>(() => _service.UpdateMetricValue("m1", "value"));
+    var poco = new { A = 1 };
+    _service.UpdateMetricValue("m1", "<b>{\"a\": 1}</b>");
+    Assert.Equal("<b>{\"a\": 1}</b>", _service.GetMetricValue("m1")?.Value);
+    _service.UpdateMetricValue("m1", poco);
+    Assert.Same(poco, _service.GetMetricValue("m1")?.Value);
   }
 
   [Fact]
