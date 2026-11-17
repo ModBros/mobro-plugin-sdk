@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 * Metrics with a `Custom` value type accept values, without validation (they were rejected before)
+* `secret` settings field (`SettingsFieldSecret`, `SettingsBuilder.OfTypeSecret()`) for passwords, API keys and the like
 
 ### Changed
 

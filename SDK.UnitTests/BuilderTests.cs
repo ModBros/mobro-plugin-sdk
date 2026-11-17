@@ -307,4 +307,38 @@ public class BuilderTests
     Assert.Equal(2, select1.Options.Count);
     Assert.Single(select2.Options);
   }
+
+  [Fact]
+  public void SecretSettingTest()
+  {
+    var action = MoBroItem.CreateAction()
+      .WithId("action1")
+      .WithLabel("label")
+      .OfCategory("category1")
+      .OfNoGroup()
+      .WithNoMetric()
+      .WithHandler(_ => { })
+      .WithSetting(s => s
+        .WithName("token")
+        .WithLabel("Token", "desc")
+        .AsRequired()
+        .OfTypeSecret()
+        .WithRegex("^[a-z]+$")
+        .Build())
+      .Build();
+
+    var secret = Assert.IsType<SettingsFieldSecret>(Assert.Single(action.Settings));
+    Assert.Equal("token", secret.Name);
+    Assert.Equal("Token", secret.Label);
+    Assert.Equal("desc", secret.Description);
+    Assert.True(secret.Required);
+    Assert.Equal("^[a-z]+$", secret.Regex);
+
+    // MoBro reads the field from the plugin config by its 'secret' type discriminator
+    var json = System.Text.Json.JsonSerializer.Serialize<SettingsFieldBase>(secret);
+    Assert.Contains("\"type\":\"secret\"", json);
+    var read = Assert.IsType<SettingsFieldSecret>(System.Text.Json.JsonSerializer.Deserialize<SettingsFieldBase>(json));
+    Assert.Equal("token", read.Name);
+    Assert.Equal("^[a-z]+$", read.Regex);
+  }
 }

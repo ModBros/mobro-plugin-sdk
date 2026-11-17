@@ -8,6 +8,9 @@
         "$ref": "mobro-plugin-settings-field-string.schema.json"
       },
       {
+        "$ref": "mobro-plugin-settings-field-secret.schema.json"
+      },
+      {
         "$ref": "mobro-plugin-settings-field-number.schema.json"
       },
       {

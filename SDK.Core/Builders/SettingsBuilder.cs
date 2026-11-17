@@ -14,7 +14,8 @@ public sealed class SettingsBuilder :
   SettingsBuilder.ITypeNumericStage,
   SettingsBuilder.ITypeStringStage,
   SettingsBuilder.ITypeCheckboxStage,
-  SettingsBuilder.ITypeSelectStage
+  SettingsBuilder.ITypeSelectStage,
+  SettingsBuilder.ITypeSecretStage
 {
   // base properties
   private string? _name;
@@ -27,7 +28,7 @@ public sealed class SettingsBuilder :
   private double? _numericMin;
   private double? _numericMax;
 
-  // specific properties for string
+  // specific properties for string and secret
   private string? _stringRegex;
 
   // specific properties for select
@@ -81,6 +82,9 @@ public sealed class SettingsBuilder :
 
   /// <inheritdoc />
   public ITypeSelectStage OfTypeSelect() => this;
+
+  /// <inheritdoc />
+  public ITypeSecretStage OfTypeSecret() => this;
 
   /// <inheritdoc />
   public ITypeNumericStage WithDefault(double? defaultValue)
@@ -144,6 +148,27 @@ public sealed class SettingsBuilder :
     )
     {
       DefaultValue = (string?)_defaultValue,
+      Regex = _stringRegex
+    };
+  }
+
+  /// <inheritdoc />
+  ITypeSecretStage ITypeSecretStage.WithRegex(string? regex)
+  {
+    _stringRegex = regex;
+    return this;
+  }
+
+  /// <inheritdoc />
+  SettingsFieldSecret ITypeSecretStage.Build()
+  {
+    return new SettingsFieldSecret(
+      _name ?? throw new InvalidOperationException("Name not set"),
+      _label ?? throw new InvalidOperationException("Label not set"),
+      _description,
+      _required
+    )
+    {
       Regex = _stringRegex
     };
   }
@@ -270,6 +295,12 @@ public sealed class SettingsBuilder :
     /// </summary>
     /// <returns>The next building stage</returns>
     public ITypeSelectStage OfTypeSelect();
+
+    /// <summary>
+    /// Continue building a <see cref="SettingsFieldSecret"/>
+    /// </summary>
+    /// <returns>The next building stage</returns>
+    public ITypeSecretStage OfTypeSecret();
   }
 
   /// <summary>
@@ -356,6 +387,25 @@ public sealed class SettingsBuilder :
     /// </summary>
     /// <returns>The <see cref="SettingsFieldString"/></returns>
     public SettingsFieldString Build();
+  }
+
+  /// <summary>
+  /// Building stage of the <see cref="SettingsBuilder"/>
+  /// </summary>
+  public interface ITypeSecretStage
+  {
+    /// <summary>
+    /// Set a regex for input validation
+    /// </summary>
+    /// <param name="regex">The regex</param>
+    /// <returns>The building stage</returns>
+    public ITypeSecretStage WithRegex(string? regex);
+
+    /// <summary>
+    /// Builds and creates the <see cref="SettingsFieldSecret"/>
+    /// </summary>
+    /// <returns>The <see cref="SettingsFieldSecret"/></returns>
+    public SettingsFieldSecret Build();
   }
 
   /// <summary>

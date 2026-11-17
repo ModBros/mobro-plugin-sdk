@@ -15,6 +15,7 @@ namespace MoBro.Plugin.SDK.Models.Settings;
 [JsonDerivedType(typeof(SettingsFieldNumber), typeDiscriminator: "number")]
 [JsonDerivedType(typeof(SettingsFieldSelect), typeDiscriminator: "select")]
 [JsonDerivedType(typeof(SettingsFieldString), typeDiscriminator: "string")]
+[JsonDerivedType(typeof(SettingsFieldSecret), typeDiscriminator: "secret")]
 public abstract class SettingsFieldBase
 {
   /// <summary>
