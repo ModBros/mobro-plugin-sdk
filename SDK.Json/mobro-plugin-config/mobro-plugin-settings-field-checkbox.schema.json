@@ -2,12 +2,12 @@
   "$schema": "http://json-schema.org/draft-07/schema",
   "title": "FieldCheckbox",
   "type": "object",
-  "extends": [
+  "allOf": [
     {
       "$ref": "mobro-plugin-settings-field-base.schema.json"
     }
   ],
-  "additionalProperties": true,
+  "additionalProperties": false,
   "properties": {
     "type": {
       "type": "string",
@@ -15,12 +15,13 @@
         "checkbox"
       ]
     },
+    "name": true,
+    "label": true,
+    "description": true,
+    "required": true,
     "defaultValue": {
-      "type": "boolean"
+      "type": ["boolean", "null"],
+      "description": "The default value of the settings field."
     }
-  },
-  "required": [
-    "type"
-  ]
+  }
 }
-

@@ -2,12 +2,12 @@
   "$schema": "http://json-schema.org/draft-07/schema",
   "title": "FieldNumber",
   "type": "object",
-  "extends": [
+  "allOf": [
     {
       "$ref": "mobro-plugin-settings-field-base.schema.json"
     }
   ],
-  "additionalProperties": true,
+  "additionalProperties": false,
   "properties": {
     "type": {
       "type": "string",
@@ -15,18 +15,21 @@
         "number"
       ]
     },
+    "name": true,
+    "label": true,
+    "description": true,
+    "required": true,
     "defaultValue": {
-      "type": "number"
+      "type": ["number", "null"],
+      "description": "The default value of the settings field."
     },
     "min": {
-      "type": "number"
+      "type": ["number", "null"],
+      "description": "The minimum allowed value"
     },
     "max": {
-      "type": "number"
+      "type": ["number", "null"],
+      "description": "The maximum allowed value"
     }
-  },
-  "required": [
-    "type"
-  ]
+  }
 }
-

@@ -12,29 +12,33 @@
       "description": "The globally unique name (=id) of the plugin."
     },
     "displayName": {
-      "type": "string",
+      "type": ["string", "null"],
+      "minLength": 1,
       "maxLength": 32,
+      "pattern": "\\w",
       "description": "Visible human readable name of the plugin. Defaults to 'name' if not set."
     },
     "author": {
       "type": "string",
+      "minLength": 1,
       "maxLength": 32,
       "description": "The name of the author of this plugin.",
       "default": "Unknown"
     },
     "description": {
-      "type": "string",
+      "type": ["string", "null"],
       "maxLength": 512,
       "description": "A short textual description for the plugin."
     },
     "assembly": {
       "type": "string",
+      "minLength": 1,
       "maxLength": 128,
       "description": "The .dll file to load.",
       "default": "Plugin.dll"
     },
     "localization": {
-      "type": "string",
+      "type": ["string", "null"],
       "maxLength": 128,
       "description": "The relative path to the folder containing the localization files."
     },
@@ -48,12 +52,12 @@
       "description": "The context in which the plugin process will be executed."
     },
     "homepage": {
-      "type": "string",
+      "type": ["string", "null"],
       "maxLength": 128,
       "description": "A link to the plugins homepage."
     },
     "repository": {
-      "type": "string",
+      "type": ["string", "null"],
       "maxLength": 128,
       "description": "A link to the plugins repository."
     },
@@ -73,7 +77,7 @@
     "dependencies": {
       "type": "array",
       "description": "The external dependencies of this plugin.",
-      "maxLength": 10,
+      "maxItems": 10,
       "items": {
         "$ref": "mobro-plugin-dependency.schema.json"
       }

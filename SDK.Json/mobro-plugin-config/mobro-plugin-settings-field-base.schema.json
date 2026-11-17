@@ -1,8 +1,8 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema",
   "title": "FieldBase",
+  "description": "The properties shared by all settings fields. Each field type references this via 'allOf' and lists all of its allowed properties itself, since draft-07 has no way to inherit 'additionalProperties'.",
   "type": "object",
-  "additionalProperties": false,
   "properties": {
     "type": {
       "type": "string",
@@ -22,12 +22,9 @@
       "maxLength": 64
     },
     "description": {
-      "type": "string",
+      "type": ["string", "null"],
       "description": "A hint what this settings field does.",
       "maxLength": 256
-    },
-    "defaultValue": {
-      "description": "The default value of the settings field."
     },
     "required": {
       "type": "boolean",

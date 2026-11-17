@@ -24,6 +24,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   * an ISO 8601 duration in weeks (`P1W`) or beyond the range of `TimeSpan` is rejected
   * core metric type, currency and category ids are only recognized by name, not by number (`"3"`) or as a comma
     separated list. This applies to item registration as well
+* The JSON schemas of the plugin config match what MoBro accepts:
+  * the settings field schemas include the base schema via `allOf` (`extends` is no draft-07 keyword, so a field's
+    `name`, `label` and `description` were never validated) and reject unknown properties, e.g. a `defaultValue` on
+    a `secret` or a misspelled `regex`
+  * nullable properties accept `null`
+  * missing limits are added (at most 32 settings and 1 to 128 select options, lengths of `displayName`, `author`,
+    `assembly`, `defaultValue` and `regex`), the dependency `link` is limited to 128 characters, the number of
+    dependencies is limited by `maxItems` instead of `maxLength`, and a dependency's `description` has to be a string
 
 ## 1.2.0 - 2026-09-06
 

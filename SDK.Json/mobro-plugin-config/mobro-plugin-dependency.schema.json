@@ -18,17 +18,17 @@
       "maxLength": 128
     },
     "description": {
-      "name": "string",
+      "type": ["string", "null"],
       "maxLength": 256,
       "description": "A short textual description for the dependency"
     },
     "link": {
-      "type": "string",
-      "maxLength": 256,
+      "type": ["string", "null"],
+      "maxLength": 128,
       "description": "A link to the dependencies homepage"
     },
     "version": {
-      "type": "string",
+      "type": ["string", "null"],
       "maxLength": 16,
       "description": "The version of the dependency"
     },
