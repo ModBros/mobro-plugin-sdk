@@ -6,14 +6,14 @@
 public enum MetricValueType
 {
   /// <summary>
-  /// A custom value (custom poco,...). Not validated: MoBro passes a string through as it is and serializes anything
-  /// else to JSON.
+  /// A custom value (custom poco,...). MoBro passes a string through as it is and serializes anything else to JSON.
+  /// A value that can't be serialized or is longer than 16384 characters is invalid.
   /// </summary>
   Custom,
 
   /// <summary>
-  /// A simple string value. MoBro caps it at 1024 characters and removes HTML tags; JSON and XML values are
-  /// rejected.
+  /// A simple string value. MoBro caps it at 1024 characters and removes HTML tags; JSON and XML values are sent as
+  /// no value.
   /// </summary>
   String,
 

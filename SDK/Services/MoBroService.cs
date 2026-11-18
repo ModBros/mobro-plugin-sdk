@@ -134,7 +134,18 @@ public sealed class MoBroService : IMoBroService
   /// <inheritdoc />
   public void UpdateMetricValue(in MetricValue value)
   {
-    Guard.Against.Null(value).Validate(GetMetricValueType(value.Id), this);
+    var valueType = GetMetricValueType(value.Id);
+    Guard.Against.Null(value).Validate(valueType, this);
+
+    // text is runtime data the plugin author may not control, so like MoBro this is no value instead of an error
+    if (valueType == MetricValueType.String && value.Value is string text && text.IsJsonOrXml())
+    {
+      _logger.LogDebug("Value of metric {MetricId} is JSON or XML, which text metrics don't accept. Stored as no value",
+        value.Id);
+      _metricValues[value.Id] = value with { Value = null };
+      return;
+    }
+
     _metricValues[value.Id] = value;
     _logger.LogDebug("Value of metric {MetricId} updated to: {MetricValue}", value.Id, value.Value);
   }

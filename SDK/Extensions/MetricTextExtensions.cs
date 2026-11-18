@@ -8,8 +8,8 @@ using System.Xml;
 namespace MoBro.Plugin.SDK.Extensions;
 
 /// <summary>
-/// Detects text metric values MoBro rejects. Mirrors <c>MetricText</c> in the MoBro service (MoBro.Common) - keep
-/// both in sync. MoBro additionally removes HTML tags and caps the length, neither of which is an error.
+/// Detects text metric values MoBro sends as no value. Mirrors <c>MetricText</c> in the MoBro service (MoBro.Common) -
+/// keep both in sync. MoBro additionally removes HTML tags and caps the length, neither of which is an error.
 /// </summary>
 internal static class MetricTextExtensions
 {
@@ -68,7 +68,8 @@ internal static class MetricTextExtensions
       using var _ = JsonDocument.Parse(value.ToString(), JsonOptions);
       return true;
     }
-    catch (JsonException)
+    // ArgumentException: half a surrogate pair (e.g. a cut off emoji) can't be transcoded, so it isn't JSON
+    catch (Exception e) when (e is JsonException or ArgumentException)
     {
       return false;
     }

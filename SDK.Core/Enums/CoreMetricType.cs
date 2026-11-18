@@ -68,8 +68,8 @@ public enum CoreMetricType
   Temperature,
 
   /// <summary>
-  /// A simple text value. MoBro caps it at 1024 characters and removes HTML tags; JSON and XML values are
-  /// rejected.
+  /// A simple text value. MoBro caps it at 1024 characters and removes HTML tags; JSON and XML values are sent as
+  /// no value.
   /// </summary>
   Text,
 

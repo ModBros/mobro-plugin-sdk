@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Globalization;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Xml;
 using MoBro.Plugin.SDK.Enums;
@@ -15,6 +16,9 @@ namespace MoBro.Plugin.SDK.Extensions;
 /// </summary>
 internal static class MetricValueExtensions
 {
+  // the longest custom value MoBro accepts (MetricValueFormat.CustomMaxLength in MoBro.Common)
+  private const int CustomMaxLength = 16 * 1024;
+
   private static readonly Regex IdValidationRegex = new(@"^[\w\.\-]+$", RegexOptions.Compiled);
 
   private static readonly Regex Iso8601DurationRegex = new(
@@ -81,7 +85,7 @@ internal static class MetricValueExtensions
     switch (valueType)
     {
       case MetricValueType.Custom:
-        // passed through as they are, without validation
+        ValidateCustom(metricValue);
         break;
       case MetricValueType.String:
         ValidateString(metricValue);
@@ -114,17 +118,32 @@ internal static class MetricValueExtensions
     }
   }
 
-  private static void ValidateString(MetricValue metricValue)
+  // MoBro passes a string through as it is and serializes anything else to JSON
+  private static void ValidateCustom(MetricValue metricValue)
   {
-    if (metricValue.Value is not string stringValue)
+    string serialized;
+    try
     {
-      throw InvalidType(MetricValueType.String, metricValue);
+      serialized = metricValue.Value as string ?? JsonSerializer.Serialize(metricValue.Value);
     }
-
-    if (stringValue.IsJsonOrXml())
+    catch (Exception e) when (e is JsonException or NotSupportedException)
     {
       throw new MetricValueValidationException(metricValue.Id,
-        $"Value of text metric '{metricValue.Id}' is JSON or XML, which MoBro rejects");
+        $"Custom value of metric '{metricValue.Id}' can not be serialized to JSON");
+    }
+
+    if (serialized.Length > CustomMaxLength)
+    {
+      throw new MetricValueValidationException(metricValue.Id,
+        $"Custom value of metric '{metricValue.Id}' exceeds the maximum length of {CustomMaxLength} characters");
+    }
+  }
+
+  private static void ValidateString(MetricValue metricValue)
+  {
+    if (metricValue.Value is not string)
+    {
+      throw InvalidType(MetricValueType.String, metricValue);
     }
   }
 
@@ -180,7 +199,7 @@ internal static class MetricValueExtensions
       case DateTimeOffset:
         break;
       case string str:
-        if (!DateTimeOffset.TryParse(str, out _))
+        if (!DateTimeOffset.TryParse(str, CultureInfo.InvariantCulture, DateTimeStyles.None, out _))
         {
           throw new MetricValueValidationException(metricValue.Id,
             $"Value of metric '{metricValue.Id}' can not be parsed to DateTimeOffset: {str}");
@@ -200,7 +219,7 @@ internal static class MetricValueExtensions
       case DateOnly date:
         break;
       case string str:
-        if (!DateOnly.TryParse(str, out _))
+        if (!DateOnly.TryParse(str, CultureInfo.InvariantCulture, DateTimeStyles.None, out _))
         {
           throw new MetricValueValidationException(metricValue.Id,
             $"Value of metric '{metricValue.Id}' can not be parsed to DateOnly: {str}");
@@ -219,7 +238,7 @@ internal static class MetricValueExtensions
       case TimeOnly:
         break;
       case string str:
-        if (!TimeOnly.TryParse(str, out _))
+        if (!TimeOnly.TryParse(str, CultureInfo.InvariantCulture, DateTimeStyles.None, out _))
         {
           throw new MetricValueValidationException(metricValue.Id,
             $"Value of metric '{metricValue.Id}' can not be parsed to TimeOnly: {str}");

@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.Extensions.Logging;
 using MoBro.Plugin.SDK.Builders;
 using MoBro.Plugin.SDK.Enums;
@@ -44,11 +45,6 @@ public class MetricValueValidationTests
   }
 
   [Theory]
-  [InlineData(CoreMetricType.Text, "{\"a\": 1}")]
-  [InlineData(CoreMetricType.Text, " [1, 2] ")]
-  [InlineData(CoreMetricType.Text, "<?xml version=\"1.0\"?><root/>")]
-  [InlineData(CoreMetricType.Text, "<config><value>1</value></config>")]
-  [InlineData(CoreMetricType.Text, "<b>{\"a\": 1}</b>")]
   [InlineData(CoreMetricType.Numeric, "not a number")]
   [InlineData(CoreMetricType.Numeric, true)]
   [InlineData(CoreMetricType.Text, 42)]
@@ -67,6 +63,59 @@ public class MetricValueValidationTests
 
     Assert.Throws<MetricValueValidationException>(() => _service.UpdateMetricValue("m1", value));
     Assert.Null(_service.GetMetricValue("m1"));
+  }
+
+  [Theory]
+  [InlineData("{\"a\": 1}")]
+  [InlineData(" [1, 2] ")]
+  [InlineData("<?xml version=\"1.0\"?><root/>")]
+  [InlineData("<config><value>1</value></config>")]
+  [InlineData("<b>{\"a\": 1}</b>")]
+  public void JsonOrXmlTextIsStoredAsNoValueTest(string value)
+  {
+    RegisterMetric(CoreMetricType.Text);
+    _service.UpdateMetricValue("m1", "previous");
+
+    _service.UpdateMetricValue("m1", value);
+
+    Assert.NotNull(_service.GetMetricValue("m1"));
+    Assert.Null(_service.GetMetricValue("m1")?.Value);
+  }
+
+  [Fact]
+  public void TextWithHalfASurrogatePairIsAcceptedTest()
+  {
+    RegisterMetric(CoreMetricType.Text);
+
+    foreach (var value in new[] { "[Now playing \uD83C]", "{\uD83D}", "<b>[\uD83C]</b>" })
+    {
+      _service.UpdateMetricValue("m1", value);
+      Assert.Equal(value, _service.GetMetricValue("m1")?.Value);
+    }
+  }
+
+  [Theory]
+  [InlineData("de-AT", CoreMetricType.DateTime, "12/31/2024 10:00:00", true)]
+  [InlineData("de-AT", CoreMetricType.DateTime, "31.12.2024 10:00:00", false)]
+  [InlineData("de-AT", CoreMetricType.Date, "12/31/2024", true)]
+  [InlineData("de-AT", CoreMetricType.Date, "31.12.2024", false)]
+  [InlineData("fi-FI", CoreMetricType.Time, "12:00:00", true)]
+  [InlineData("fi-FI", CoreMetricType.Time, "12.00.00", false)]
+  public void DateAndTimeStringsDoNotDependOnTheCultureTest(string culture, CoreMetricType type, string value,
+    bool accepted)
+  {
+    RegisterMetric(type);
+    var previous = CultureInfo.CurrentCulture;
+    CultureInfo.CurrentCulture = new CultureInfo(culture);
+    try
+    {
+      if (accepted) _service.UpdateMetricValue("m1", value);
+      else Assert.Throws<MetricValueValidationException>(() => _service.UpdateMetricValue("m1", value));
+    }
+    finally
+    {
+      CultureInfo.CurrentCulture = previous;
+    }
   }
 
   [Theory]
@@ -104,27 +153,49 @@ public class MetricValueValidationTests
   }
 
   [Fact]
-  public void CustomValueIsPassedThroughWithoutValidationTest()
+  public void CustomValueIsPassedThroughTest()
   {
-    _service.Register(MoBroItem.CreateMetricType()
-      .WithId("custom.type")
-      .WithLabel("label")
-      .OfValueType(MetricValueType.Custom)
-      .Build());
-    _service.Register(MoBroItem.CreateMetric()
-      .WithId("m1")
-      .WithLabel("label")
-      .OfType("custom.type")
-      .OfCategory(CoreCategory.Miscellaneous)
-      .OfNoGroup()
-      .AsDynamicValue()
-      .Build());
+    RegisterCustomType(MetricValueType.Custom);
 
     var poco = new { A = 1 };
     _service.UpdateMetricValue("m1", "<b>{\"a\": 1}</b>");
     Assert.Equal("<b>{\"a\": 1}</b>", _service.GetMetricValue("m1")?.Value);
     _service.UpdateMetricValue("m1", poco);
     Assert.Same(poco, _service.GetMetricValue("m1")?.Value);
+  }
+
+  [Fact]
+  public void CustomValueOfMaximumLengthIsAcceptedTest()
+  {
+    RegisterCustomType(MetricValueType.Custom);
+    var value = new string('x', 16 * 1024);
+
+    _service.UpdateMetricValue("m1", value);
+
+    Assert.Equal(value, _service.GetMetricValue("m1")?.Value);
+  }
+
+  [Fact]
+  public void CustomValueExceedingMaximumLengthIsRejectedTest()
+  {
+    RegisterCustomType(MetricValueType.Custom);
+
+    Assert.Throws<MetricValueValidationException>(() =>
+      _service.UpdateMetricValue("m1", new string('x', 16 * 1024 + 1)));
+    // the limit applies to the serialized value
+    Assert.Throws<MetricValueValidationException>(() =>
+      _service.UpdateMetricValue("m1", new { A = new string('x', 16 * 1024) }));
+  }
+
+  [Fact]
+  public void CustomValueThatCanNotBeSerializedIsRejectedTest()
+  {
+    RegisterCustomType(MetricValueType.Custom);
+    var cycle = new Dictionary<string, object>();
+    cycle["self"] = cycle;
+
+    Assert.Throws<MetricValueValidationException>(() => _service.UpdateMetricValue("m1", cycle));
+    Assert.Throws<MetricValueValidationException>(() => _service.UpdateMetricValue("m1", typeof(string)));
   }
 
   [Fact]

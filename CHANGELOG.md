@@ -9,17 +9,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-* Metrics with a `Custom` value type accept values, without validation (they were rejected before)
+* Metrics with a `Custom` value type accept values of up to 16384 characters that can be serialized to JSON (they were
+  rejected before)
 * `secret` settings field (`SettingsFieldSecret`, `SettingsBuilder.OfTypeSecret()`) for passwords, API keys and the like
 
 ### Changed
 
-* Text metric values that are JSON or XML are rejected, as MoBro rejects them
+* Text metric values that are JSON or XML are stored as no value, as MoBro sends them as no value
 * The JSON schemas of the plugin config use JSON Schema 2020-12 instead of draft-07
 
 ### Fixed
 
 * Metric value validation now matches MoBro
+* Date and time metric values passed as strings were parsed using the current culture instead of the invariant culture
 * The JSON schemas of the plugin config did not match what MoBro accepts
 
 ## 1.2.0 - 2026-09-06
