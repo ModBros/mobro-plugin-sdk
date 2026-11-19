@@ -128,6 +128,105 @@ public class MoBroSchedulerTests
   }
 
   [Fact]
+  public async Task AsyncOneOff_AwaitsActionAndReportsErrors()
+  {
+    var completed = false;
+    Exception? handled = null;
+    using var scheduler = new MoBroScheduler(_logger.Object, e => handled = e);
+
+    scheduler.OneOff(async () =>
+    {
+      await Task.Delay(50);
+      completed = true;
+    }, TimeSpan.Zero);
+    scheduler.OneOff(async () =>
+    {
+      await Task.Yield();
+      throw new InvalidOperationException("async job failed");
+    }, TimeSpan.Zero);
+
+    await Task.Delay(300);
+    Assert.True(completed);
+    Assert.IsType<InvalidOperationException>(handled);
+  }
+
+  [Fact]
+  public async Task AsyncInterval_DoesNotOverlap()
+  {
+    var running = 0;
+    var maxRunning = 0;
+    using var scheduler = new MoBroScheduler(_logger.Object, e => Assert.Fail(e.Message));
+
+    scheduler.Interval(async () =>
+    {
+      var now = Interlocked.Increment(ref running);
+      InterlockedMax(ref maxRunning, now);
+      await Task.Delay(100);
+      Interlocked.Decrement(ref running);
+    }, TimeSpan.FromMilliseconds(20), TimeSpan.Zero);
+
+    await Task.Delay(400);
+    Assert.Equal(1, Volatile.Read(ref maxRunning));
+  }
+
+  [Fact]
+  public async Task CancellingTokenRemovesOnlyThatJob()
+  {
+    var cancelledCount = 0;
+    var asyncCancelledCount = 0;
+    var otherCount = 0;
+    using var cts = new CancellationTokenSource();
+    using var scheduler = new MoBroScheduler(_logger.Object, e => Assert.Fail(e.Message));
+
+    scheduler.Interval(() => Interlocked.Increment(ref cancelledCount), TimeSpan.FromMilliseconds(50), TimeSpan.Zero,
+      cts.Token);
+    scheduler.Interval(() =>
+    {
+      Interlocked.Increment(ref asyncCancelledCount);
+      return Task.CompletedTask;
+    }, TimeSpan.FromMilliseconds(50), TimeSpan.Zero, cts.Token);
+    scheduler.Interval(() => Interlocked.Increment(ref otherCount), TimeSpan.FromMilliseconds(50), TimeSpan.Zero);
+
+    await Task.Delay(200);
+    await cts.CancelAsync();
+    var countAfterCancel = Volatile.Read(ref cancelledCount);
+    var asyncCountAfterCancel = Volatile.Read(ref asyncCancelledCount);
+    var otherAfterCancel = Volatile.Read(ref otherCount);
+
+    await Task.Delay(300);
+    Assert.True(countAfterCancel > 0);
+    Assert.Equal(countAfterCancel, Volatile.Read(ref cancelledCount));
+    Assert.Equal(asyncCountAfterCancel, Volatile.Read(ref asyncCancelledCount));
+    Assert.True(Volatile.Read(ref otherCount) > otherAfterCancel);
+  }
+
+  [Fact]
+  public async Task AlreadyCancelledTokenNeverRuns()
+  {
+    var wasCalled = false;
+    using var scheduler = new MoBroScheduler(_logger.Object, e => Assert.Fail(e.Message));
+
+    scheduler.OneOff(() => { wasCalled = true; }, TimeSpan.Zero, new CancellationToken(true));
+    scheduler.Cron(() =>
+    {
+      wasCalled = true;
+      return Task.CompletedTask;
+    }, "* * * * * ?", TimeZoneInfo.Utc, TimeSpan.Zero, new CancellationToken(true));
+
+    await Task.Delay(1200);
+    Assert.False(wasCalled);
+  }
+
+  private static void InterlockedMax(ref int target, int value)
+  {
+    int current;
+    while ((current = Volatile.Read(ref target)) < value &&
+           Interlocked.CompareExchange(ref target, value, current) != current)
+    {
+    }
+  }
+
+  [Fact]
   public async Task TestIntervalPauseAndResume()
   {
     var callCount = 0;

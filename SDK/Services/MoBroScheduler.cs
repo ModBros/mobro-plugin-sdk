@@ -38,37 +38,59 @@ public sealed class MoBroScheduler : IMoBroScheduler, IDisposable
 
   /// <inheritdoc />
   /// <exception cref="ObjectDisposedException">The scheduler has already been disposed.</exception>
-  public void OneOff(Action action, TimeSpan delay)
+  public void OneOff(Action action, TimeSpan delay) => OneOff(action, delay, CancellationToken.None);
+
+  /// <inheritdoc />
+  /// <exception cref="ObjectDisposedException">The scheduler has already been disposed.</exception>
+  public void Interval(Action action, TimeSpan interval, TimeSpan delay) =>
+    Interval(action, interval, delay, CancellationToken.None);
+
+  /// <inheritdoc />
+  /// <exception cref="ObjectDisposedException">The scheduler has already been disposed.</exception>
+  public void Cron(Action action, string cron, TimeZoneInfo timeZone, TimeSpan delay) =>
+    Cron(action, cron, timeZone, delay, CancellationToken.None);
+
+  /// <inheritdoc />
+  /// <exception cref="ObjectDisposedException">The scheduler has already been disposed.</exception>
+  public void OneOff(Action action, TimeSpan delay, CancellationToken cancellationToken) =>
+    OneOff(ToAsync(action), delay, cancellationToken);
+
+  /// <inheritdoc />
+  /// <exception cref="ObjectDisposedException">The scheduler has already been disposed.</exception>
+  public void Interval(Action action, TimeSpan interval, TimeSpan delay, CancellationToken cancellationToken) =>
+    Interval(ToAsync(action), interval, delay, cancellationToken);
+
+  /// <inheritdoc />
+  /// <exception cref="ObjectDisposedException">The scheduler has already been disposed.</exception>
+  public void Cron(Action action, string cron, TimeZoneInfo timeZone, TimeSpan delay,
+    CancellationToken cancellationToken) =>
+    Cron(ToAsync(action), cron, timeZone, delay, cancellationToken);
+
+  /// <inheritdoc />
+  /// <exception cref="ObjectDisposedException">The scheduler has already been disposed.</exception>
+  public void OneOff(Func<Task> action, TimeSpan delay, CancellationToken cancellationToken = default)
   {
     ObjectDisposedException.ThrowIf(_disposed, this);
     Guard.Against.Null(action);
-    Guard.Against.Null(delay);
 
     _logger.LogDebug("Scheduling 'one-off' job with delay of {Delay}", delay);
-    EnsureStarted().GetAwaiter().GetResult();
-
-    var job = JobFromAction(action);
     var trigger = TriggerBuilder
       .Create()
       .StartAt(DateTimeOffset.UtcNow + delay)
       .Build();
 
-    _scheduler?.ScheduleJob(job, trigger);
+    Schedule(action, trigger, cancellationToken);
   }
 
   /// <inheritdoc />
   /// <exception cref="ObjectDisposedException">The scheduler has already been disposed.</exception>
-  public void Interval(Action action, TimeSpan interval, TimeSpan delay)
+  public void Interval(Func<Task> action, TimeSpan interval, TimeSpan delay,
+    CancellationToken cancellationToken = default)
   {
     ObjectDisposedException.ThrowIf(_disposed, this);
     Guard.Against.Null(action);
-    Guard.Against.Null(interval);
-    Guard.Against.Null(delay);
 
     _logger.LogDebug("Scheduling 'interval' job for interval {Interval} with a delay of {Delay}", interval, delay);
-    EnsureStarted().GetAwaiter().GetResult();
-
-    var job = JobFromAction(action);
     var trigger = TriggerBuilder
       .Create()
       .WithSimpleSchedule(scb => scb
@@ -79,23 +101,20 @@ public sealed class MoBroScheduler : IMoBroScheduler, IDisposable
       .StartAt(DateTimeOffset.UtcNow + delay)
       .Build();
 
-    _scheduler?.ScheduleJob(job, trigger);
+    Schedule(action, trigger, cancellationToken);
   }
 
   /// <inheritdoc />
   /// <exception cref="ObjectDisposedException">The scheduler has already been disposed.</exception>
-  public void Cron(Action action, string cron, TimeZoneInfo timeZone, TimeSpan delay)
+  public void Cron(Func<Task> action, string cron, TimeZoneInfo timeZone, TimeSpan delay,
+    CancellationToken cancellationToken = default)
   {
     ObjectDisposedException.ThrowIf(_disposed, this);
     Guard.Against.Null(action);
     Guard.Against.NullOrWhiteSpace(cron);
     Guard.Against.Null(timeZone);
-    Guard.Against.Null(delay);
 
     _logger.LogDebug("Scheduling 'cron' job for {Cron} with a delay of {Delay}", cron, delay);
-    EnsureStarted().GetAwaiter().GetResult();
-
-    var job = JobFromAction(action);
     var trigger = TriggerBuilder
       .Create()
       .WithCronSchedule(cron, csb => csb
@@ -105,7 +124,7 @@ public sealed class MoBroScheduler : IMoBroScheduler, IDisposable
       .StartAt(DateTimeOffset.UtcNow + delay)
       .Build();
 
-    _scheduler?.ScheduleJob(job, trigger);
+    Schedule(action, trigger, cancellationToken);
   }
 
   /// <inheritdoc />
@@ -167,7 +186,34 @@ public sealed class MoBroScheduler : IMoBroScheduler, IDisposable
     _schedulerLock.Dispose();
   }
 
-  private IJobDetail JobFromAction(Action action) => JobBuilder
+  private void Schedule(Func<Task> action, ITrigger trigger, CancellationToken cancellationToken)
+  {
+    if (cancellationToken.IsCancellationRequested) return;
+    EnsureStarted().GetAwaiter().GetResult();
+
+    var scheduler = _scheduler;
+    if (scheduler is null) return;
+
+    var job = JobFromAction(action);
+    scheduler.ScheduleJob(job, trigger).GetAwaiter().GetResult();
+    cancellationToken.Register(() =>
+    {
+      _logger.LogDebug("Removing cancelled job {Job}", job.Key);
+      _ = scheduler.DeleteJob(job.Key);
+    });
+  }
+
+  private static Func<Task> ToAsync(Action action)
+  {
+    Guard.Against.Null(action);
+    return () =>
+    {
+      action();
+      return Task.CompletedTask;
+    };
+  }
+
+  private IJobDetail JobFromAction(Func<Task> action) => JobBuilder
     .Create<ActionJob>()
     .UsingJobData(new JobDataMap
     {
@@ -179,18 +225,21 @@ public sealed class MoBroScheduler : IMoBroScheduler, IDisposable
 
   private class ActionJob : IJob
   {
-    public Task Execute(IJobExecutionContext context) => Task.Run(() =>
+    public async Task Execute(IJobExecutionContext context)
     {
       var jobData = context.JobDetail.JobDataMap;
       try
       {
-        GetObject<Action>(jobData, ActionKey)?.Invoke();
+        if (GetObject<Func<Task>>(jobData, ActionKey) is { } action)
+        {
+          await Task.Run(action);
+        }
       }
       catch (Exception e)
       {
         GetObject<Action<Exception>>(jobData, ErrorKey)?.Invoke(e);
       }
-    });
+    }
 
     private static T? GetObject<T>(JobDataMap jobDataMap, string key) where T : class
     {
