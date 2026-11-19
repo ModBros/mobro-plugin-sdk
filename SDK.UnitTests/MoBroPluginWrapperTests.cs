@@ -176,6 +176,27 @@ public class MoBroPluginWrapperTests : IDisposable
   }
 
   [Fact]
+  public async Task FailingScheduledJobStopsAllJobsTest()
+  {
+    using var wrapper = Build<InjectionPlugin>();
+    var scheduler = Assert.IsType<InjectionPlugin>(wrapper.GetPlugin()).Scheduler;
+    var failingCalls = 0;
+    var otherCalls = 0;
+
+    scheduler.Interval(() =>
+    {
+      Interlocked.Increment(ref failingCalls);
+      throw new InvalidOperationException("job failed");
+    }, TimeSpan.FromMilliseconds(50), TimeSpan.Zero);
+    scheduler.Interval(() => Interlocked.Increment(ref otherCalls), TimeSpan.FromMilliseconds(50),
+      TimeSpan.FromMilliseconds(100));
+
+    await Task.Delay(400);
+    Assert.Equal(1, Volatile.Read(ref failingCalls));
+    Assert.Equal(0, Volatile.Read(ref otherCalls));
+  }
+
+  [Fact]
   public void FilesAndPersistedDataSurviveRestartTest()
   {
     using (var wrapper = Build<InjectionPlugin>())

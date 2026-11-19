@@ -38,7 +38,7 @@ public sealed class MoBroPluginWrapper : IDisposable
     _storageDir = storageDir;
     _logger = logger;
     _moBroService = new MoBroService(_logger);
-    _moBroScheduler = new Lazy<IMoBroScheduler>(() => new MoBroScheduler(_logger, _moBroService.Error));
+    _moBroScheduler = new Lazy<IMoBroScheduler>(() => new MoBroScheduler(_logger, OnScheduledJobError));
     _moBroPersistenceManager =
       new Lazy<IMoBroPersistenceManager>(() =>
         new MoBroPersistenceManager(Path.Join(_storageDir, "persistence"), _logger));
@@ -125,6 +125,14 @@ public sealed class MoBroPluginWrapper : IDisposable
     _logger.LogInformation("Invoking 'init' function on plugin");
     _plugin.Init();
     _plugin.InitAsync().GetAwaiter().GetResult();
+  }
+
+  // MoBro terminates a plugin on an unhandled error, so its scheduled jobs must not keep running (and failing)
+  private void OnScheduledJobError(Exception exception)
+  {
+    _logger.LogError("Scheduled job failed, removing all scheduled jobs");
+    _moBroScheduler.Value.Clear();
+    _moBroService.Error(exception);
   }
 
   private IMoBroPlugin CreateInstance()
