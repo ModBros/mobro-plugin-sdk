@@ -1,5 +1,6 @@
 ﻿using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
+using System.Linq;
 
 namespace MoBro.Plugin.SDK.Models.Categories;
 
@@ -42,5 +43,10 @@ public sealed class Group : IMoBroItem, IMoBroLabeledItem
   /// Optional sub groups
   /// </summary>
   [MaxLength(10)]
-  public IEnumerable<Group>? SubGroups { get; set; } = new List<Group>();
+  public IEnumerable<Group>? SubGroups
+  {
+    get;
+    // materialised, as [MaxLength] can not count a lazy sequence
+    set => field = value is null or ICollection<Group> ? value : value.ToList();
+  } = new List<Group>();
 }

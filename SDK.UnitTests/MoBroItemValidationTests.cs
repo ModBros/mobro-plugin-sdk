@@ -64,6 +64,27 @@ public class MoBroItemValidationTests
   }
 
   [Fact]
+  public void LazyCollectionsAreCountedTest()
+  {
+    MetricType TypeWithUnits(string id, int count) => new()
+    {
+      Id = id,
+      Label = "label",
+      ValueType = MetricValueType.Numeric,
+      Units = Enumerable.Range(0, count).Select(i => new Unit
+      {
+        Label = $"unit{i}",
+        Abbreviation = $"u{i}",
+        FromBaseFormula = "x",
+        ToBaseFormula = "x"
+      })
+    };
+
+    _service.Register(TypeWithUnits("fits", 3));
+    Assert.Throws<MoBroItemValidationException>(() => _service.Register(TypeWithUnits("too_many", 33)));
+  }
+
+  [Fact]
   public void CoreCurrencyMetricTypeCanNotBeOverwrittenTest()
   {
     var type = MoBroItem.CreateMetricType()

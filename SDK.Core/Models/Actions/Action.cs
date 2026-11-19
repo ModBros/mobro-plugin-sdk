@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
+using System.Linq;
 using System.Threading.Tasks;
 using MoBro.Plugin.SDK.Models.Categories;
 using MoBro.Plugin.SDK.Models.Metrics;
@@ -66,5 +67,10 @@ public sealed class Action : IMoBroItem, IMoBroLabeledItem, IMoBroCategorizedIte
   /// Settings exposed by this specific action
   /// </summary>
   [MaxLength(32)]
-  public IEnumerable<SettingsFieldBase> Settings { get; set; } = new List<SettingsFieldBase>();
+  public IEnumerable<SettingsFieldBase> Settings
+  {
+    get;
+    // materialised, as [MaxLength] can not count a lazy sequence
+    set => field = value is null or ICollection<SettingsFieldBase> ? value! : value.ToList();
+  } = new List<SettingsFieldBase>();
 }

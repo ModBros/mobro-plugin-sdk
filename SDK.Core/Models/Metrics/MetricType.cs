@@ -1,5 +1,6 @@
 ﻿using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
+using System.Linq;
 using MoBro.Plugin.SDK.Enums;
 
 namespace MoBro.Plugin.SDK.Models.Metrics;
@@ -52,5 +53,10 @@ public sealed class MetricType : IMoBroItem, IMoBroLabeledItem
   /// A list of <see cref="Unit"/>s the <see cref="BaseUnit"/> can be converted to.
   /// </summary>
   [MaxLength(32)]
-  public IEnumerable<Unit>? Units { get; set; } = new List<Unit>();
+  public IEnumerable<Unit>? Units
+  {
+    get;
+    // materialised, as [MaxLength] can not count a lazy sequence
+    set => field = value is null or ICollection<Unit> ? value : value.ToList();
+  } = new List<Unit>();
 }
