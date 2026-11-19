@@ -48,6 +48,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `MetricValueValidationException`
 * `MoBroPluginWrapper.InvokeAction` silently ignored an unknown action id, so a test with a mistyped id passed. It now
   throws an `ArgumentException`
+* Registering an item with a `null` label threw a `NullReferenceException` instead of a `MoBroItemValidationException`
 
 ## 1.2.0 - 2026-09-06
 

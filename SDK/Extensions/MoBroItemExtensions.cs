@@ -34,9 +34,14 @@ internal static class MoBroItemExtensions
     {
       if (item is not IMoBroLabeledItem labeledItem) return item;
 
-      labeledItem.Label = labeledItem.Label
-        .Trim()
-        .Truncate(GetMaxLength(labeledItem.GetType(), nameof(labeledItem.Label)));
+      // null despite being required (e.g. 'null!') is reported by Validate()
+      if (labeledItem.Label is not null)
+      {
+        labeledItem.Label = labeledItem.Label
+          .Trim()
+          .Truncate(GetMaxLength(labeledItem.GetType(), nameof(labeledItem.Label)));
+      }
+
       labeledItem.Description = labeledItem.Description
         ?.Trim()
         .Truncate(GetMaxLength(labeledItem.GetType(), nameof(labeledItem.Description)));

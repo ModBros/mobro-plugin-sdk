@@ -21,6 +21,14 @@ public class MoBroItemValidationTests
     _service = new MoBroService(new Mock<ILogger>().Object);
   }
 
+  [Fact]
+  public void NullLabelIsRejectedTest()
+  {
+    var category = new MoBro.Plugin.SDK.Models.Categories.Category { Id = "c1", Label = null! };
+
+    Assert.Throws<MoBroItemValidationException>(() => _service.Register(category));
+  }
+
   [Theory]
   [InlineData("with space")]
   [InlineData("with/slash")]
