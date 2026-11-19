@@ -134,8 +134,13 @@ public sealed class MoBroService : IMoBroService
   /// <inheritdoc />
   public void UpdateMetricValue(in MetricValue value)
   {
+    if (value.Id is null)
+    {
+      throw new MetricValueValidationException("Metric value has no id (was it created with 'default'?)");
+    }
+
     var valueType = GetMetricValueType(value.Id);
-    Guard.Against.Null(value).Validate(valueType, this);
+    value.Validate(valueType, this);
 
     // text is runtime data the plugin author may not control, so like MoBro this is no value instead of an error
     if (valueType == MetricValueType.String && value.Value is string text && text.IsJsonOrXml())

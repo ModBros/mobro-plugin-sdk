@@ -83,8 +83,7 @@ public interface IMoBroService
   /// Push a new value for one registered <see cref="Metric"/>
   /// </summary>
   /// <param name="value">The <see cref="MetricValue"/></param>
-  /// <exception cref="System.ArgumentNullException">The value is null.</exception>
-  /// <exception cref="MetricValueValidationException">The metric values is invalid</exception>
+  /// <exception cref="MetricValueValidationException">The metric value is invalid or has no id</exception>
   void UpdateMetricValue(in MetricValue value);
 
   /// <summary>

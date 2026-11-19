@@ -36,6 +36,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * A failed `IMoBroPersistenceManager.Put` of a new key left an entry pointing to a missing file in the index file
 * `IMoBroScheduler.Interval` accepted a zero interval, running the task in a busy loop, and `IMoBroScheduler.Cron` threw
   a `FormatException` for an invalid cron string. Both now throw an `ArgumentException`
+* Pushing a `default(MetricValue)` threw a misleading `ArgumentNullException` instead of a
+  `MetricValueValidationException`
 
 ## 1.2.0 - 2026-09-06
 

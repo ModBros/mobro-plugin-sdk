@@ -34,6 +34,13 @@ public class MoBroServiceTests
   }
 
   [Fact]
+  public void UpdateDefaultMetricValueThrowsValidationExceptionTest()
+  {
+    Assert.Throws<MetricValueValidationException>(() => _service.UpdateMetricValue(default(MetricValue)));
+    Assert.Throws<MetricValueValidationException>(() => _service.UpdateMetricValues([default]));
+  }
+
+  [Fact]
   public void RegisterEnumerableTest()
   {
     _service.Register([CreateCategory("cat1"), CreateMetric("m1", "cat1")]);
