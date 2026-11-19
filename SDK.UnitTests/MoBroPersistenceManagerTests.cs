@@ -201,6 +201,32 @@ public class MoBroPersistenceManagerTests : IDisposable
   }
 
   [Fact]
+  public void TestGetAsInterfaceOrBaseType()
+  {
+    _manager.Put<IList<string>>("list", new List<string> { "a" });
+    _manager.Put<Base>("derived", new Derived { Name = "x", Extra = 1 });
+
+    Assert.Equal(["a"], _manager.Get<IList<string>>("list"));
+    Assert.Equal("x", _manager.Get<Base>("derived")?.Name);
+
+    var fromDisk = new MoBroPersistenceManager(_testDirectoryPath, _mockLogger.Object);
+    Assert.Equal(["a"], fromDisk.Get<IList<string>>("list"));
+    var derived = Assert.IsType<Derived>(fromDisk.Get<Base>("derived"));
+    Assert.Equal(1, derived.Extra);
+    Assert.Null(fromDisk.Get<Derived>("list"));
+  }
+
+  public class Base
+  {
+    public string? Name { get; set; }
+  }
+
+  public class Derived : Base
+  {
+    public int Extra { get; set; }
+  }
+
+  [Fact]
   public void TestTryGet()
   {
     Assert.False(_manager.TryGet<int>("unknown", out var missing));

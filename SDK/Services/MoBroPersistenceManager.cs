@@ -105,9 +105,9 @@ public sealed class MoBroPersistenceManager : IMoBroPersistenceManager
 
     if (_dataCache.TryGetValue(key, out var cachedObject) && cachedObject != null)
     {
-      if (cachedObject.GetType() == typeof(T))
+      if (cachedObject is T typed)
       {
-        data = (T?)cachedObject;
+        data = typed;
         return true;
       }
 
@@ -127,6 +127,15 @@ public sealed class MoBroPersistenceManager : IMoBroPersistenceManager
       {
         data = JsonSerializer.Deserialize<T>(entry.Data, _serializerOptions);
         _dataCache[key] = data;
+        return true;
+      }
+
+      // stored as its concrete type, so it may still be requested as a base class or interface of it
+      if (ResolveType(entry.Type) is { } storedType && typeof(T).IsAssignableFrom(storedType))
+      {
+        var stored = JsonSerializer.Deserialize(entry.Data, storedType, _serializerOptions);
+        _dataCache[key] = stored;
+        data = (T?)stored;
         return true;
       }
 
@@ -262,6 +271,16 @@ public sealed class MoBroPersistenceManager : IMoBroPersistenceManager
       pe.Details.Add("key", key);
       throw pe;
     }
+  }
+
+  private static Type? ResolveType(string fullName)
+  {
+    foreach (var assembly in AppDomain.CurrentDomain.GetAssemblies())
+    {
+      if (assembly.GetType(fullName) is { } type) return type;
+    }
+
+    return null;
   }
 
   private string GenerateFileName()

@@ -28,6 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * The JSON schemas of the plugin config did not match what MoBro accepts
 * Files written with `IMoBroFileManager` were deleted on the next start of a locally run plugin that also uses
   `IMoBroPersistenceManager`. Both now use their own sub-directory of the storage directory ('files' and 'persistence')
+* Persisted data could not be read back as a base class or interface of the stored type
 
 ## 1.2.0 - 2026-09-06
 
