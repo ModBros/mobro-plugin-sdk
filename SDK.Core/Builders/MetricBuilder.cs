@@ -61,14 +61,14 @@ public sealed class MetricBuilder :
   /// <inheritdoc />
   public ICategoryStage OfType(CoreMetricType coreType)
   {
-    _typeId = coreType.ToString().ToLower();
+    _typeId = coreType.ToString().ToLowerInvariant();
     return this;
   }
 
   /// <inheritdoc />
   public ICategoryStage OfType(CoreMetricTypeCurrency currency)
   {
-    _typeId = currency.ToString().ToLower();
+    _typeId = currency.ToString().ToLowerInvariant();
     return this;
   }
 
@@ -83,14 +83,14 @@ public sealed class MetricBuilder :
   /// <inheritdoc />
   public IGroupStage OfCategory(string? categoryId)
   {
-    _categoryId = categoryId ?? CoreCategory.Miscellaneous.ToString().ToLower();
+    _categoryId = categoryId ?? CoreCategory.Miscellaneous.ToString().ToLowerInvariant();
     return this;
   }
 
   /// <inheritdoc />
   public IGroupStage OfCategory(CoreCategory coreCategory)
   {
-    _categoryId = coreCategory.ToString().ToLower();
+    _categoryId = coreCategory.ToString().ToLowerInvariant();
     return this;
   }
 
@@ -105,7 +105,7 @@ public sealed class MetricBuilder :
   /// <inheritdoc />
   public IGroupStage OfNoCategory()
   {
-    _categoryId = CoreCategory.Miscellaneous.ToString().ToLower();
+    _categoryId = CoreCategory.Miscellaneous.ToString().ToLowerInvariant();
     return this;
   }
 

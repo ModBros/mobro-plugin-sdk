@@ -59,14 +59,14 @@ public sealed class ActionBuilder :
   /// <inheritdoc />
   public IGroupStage OfCategory(string? categoryId)
   {
-    _categoryId = categoryId ?? CoreCategory.Miscellaneous.ToString().ToLower();
+    _categoryId = categoryId ?? CoreCategory.Miscellaneous.ToString().ToLowerInvariant();
     return this;
   }
 
   /// <inheritdoc />
   public IGroupStage OfCategory(CoreCategory coreCategory)
   {
-    _categoryId = coreCategory.ToString().ToLower();
+    _categoryId = coreCategory.ToString().ToLowerInvariant();
     return this;
   }
 
@@ -81,7 +81,7 @@ public sealed class ActionBuilder :
   /// <inheritdoc />
   public IGroupStage OfNoCategory()
   {
-    _categoryId = CoreCategory.Miscellaneous.ToString().ToLower();
+    _categoryId = CoreCategory.Miscellaneous.ToString().ToLowerInvariant();
     return this;
   }
 
@@ -164,7 +164,7 @@ public sealed class ActionBuilder :
     {
       Id = _id ?? throw new InvalidOperationException("Id not set"),
       Label = _label ?? throw new InvalidOperationException("Label not set"),
-      CategoryId = _categoryId ?? CoreCategory.Miscellaneous.ToString().ToLower(),
+      CategoryId = _categoryId ?? CoreCategory.Miscellaneous.ToString().ToLowerInvariant(),
       Handler = _handler ?? (_ => Task.CompletedTask),
       Description = _description,
       GroupId = _groupId,

@@ -1,3 +1,4 @@
+using System.Globalization;
 using MoBro.Plugin.SDK.Builders;
 using MoBro.Plugin.SDK.Enums;
 using MoBro.Plugin.SDK.Models.Settings;
@@ -177,6 +178,31 @@ public class BuilderTests
     Assert.Equal("category1", metric.CategoryId);
     Assert.Null(metric.GroupId);
     Assert.True(metric.IsStatic);
+  }
+
+  [Fact]
+  public void CoreIdsIgnoreCurrentCultureTest()
+  {
+    var culture = CultureInfo.CurrentCulture;
+    try
+    {
+      // Turkish lower cases 'I' to a dotless 'ı'
+      CultureInfo.CurrentCulture = new CultureInfo("tr-TR");
+
+      var metric = MoBroItem.CreateMetric()
+        .WithId("id1")
+        .WithLabel("label")
+        .OfType(CoreMetricType.Icon)
+        .OfCategory(CoreCategory.Miscellaneous)
+        .OfNoGroup()
+        .Build();
+
+      Assert.Equal("icon", metric.TypeId);
+    }
+    finally
+    {
+      CultureInfo.CurrentCulture = culture;
+    }
   }
 
   [Fact]
