@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Reflection;
 using Ardalis.GuardClauses;
@@ -39,8 +40,10 @@ public sealed class MoBroPluginWrapper : IDisposable
     _moBroService = new MoBroService(_logger);
     _moBroScheduler = new Lazy<IMoBroScheduler>(() => new MoBroScheduler(_logger, _moBroService.Error));
     _moBroPersistenceManager =
-      new Lazy<IMoBroPersistenceManager>(() => new MoBroPersistenceManager(_storageDir, _logger));
-    _moBroFileManager = new Lazy<IMoBroFileManager>(() => new MoBroFileManager(_storageDir, _logger));
+      new Lazy<IMoBroPersistenceManager>(() =>
+        new MoBroPersistenceManager(Path.Join(_storageDir, "persistence"), _logger));
+    // separate directory, as the persistence manager deletes every file it does not know about
+    _moBroFileManager = new Lazy<IMoBroFileManager>(() => new MoBroFileManager(Path.Join(_storageDir, "files"), _logger));
 
     Init();
   }

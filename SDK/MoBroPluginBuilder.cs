@@ -86,7 +86,8 @@ public sealed class MoBroPluginBuilder
   }
 
   /// <summary>
-  /// Sets a custom storage directory for the <see cref="IMoBroPersistenceManager"/> service. (Default: './data')
+  /// Sets a custom storage directory for the <see cref="IMoBroPersistenceManager"/> and <see cref="IMoBroFileManager"/>
+  /// services. Each uses its own sub-directory ('persistence' and 'files'). (Default: './data')
   /// </summary>
   /// <param name="path">The path to the directory</param>
   /// <returns>The builder</returns>

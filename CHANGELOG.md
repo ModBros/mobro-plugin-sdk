@@ -26,6 +26,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * Metric value validation now matches MoBro
 * Date and time metric values passed as strings were parsed using the current culture instead of the invariant culture
 * The JSON schemas of the plugin config did not match what MoBro accepts
+* Files written with `IMoBroFileManager` were deleted on the next start of a locally run plugin that also uses
+  `IMoBroPersistenceManager`. Both now use their own sub-directory of the storage directory ('files' and 'persistence')
 
 ## 1.2.0 - 2026-09-06
 

@@ -157,6 +157,22 @@ public class MoBroPluginWrapperTests : IDisposable
     Assert.Same(first.FileManager, second.FileManager);
   }
 
+  [Fact]
+  public void FilesAndPersistedDataSurviveRestartTest()
+  {
+    using (var wrapper = Build<InjectionPlugin>())
+    {
+      var plugin = Assert.IsType<InjectionPlugin>(wrapper.GetPlugin());
+      plugin.FileManager.WriteText("file.txt", "content");
+      plugin.PersistenceManager.Put("key", "value");
+    }
+
+    using var restarted = Build<InjectionPlugin>();
+    var restartedPlugin = Assert.IsType<InjectionPlugin>(restarted.GetPlugin());
+    Assert.Equal("content", restartedPlugin.FileManager.ReadText("file.txt"));
+    Assert.Equal("value", restartedPlugin.PersistenceManager.Get<string>("key"));
+  }
+
   private MoBroPluginWrapper Build<T>() where T : IMoBroPlugin => MoBroPluginBuilder.Create<T>()
     .WithLogger(_logger.Object)
     .WithStorageDirectory(_storageDir)
