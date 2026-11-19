@@ -197,6 +197,21 @@ public class MoBroPluginWrapperTests : IDisposable
   }
 
   [Fact]
+  public async Task ApplySettingsResumesPausedSchedulerTest()
+  {
+    using var wrapper = Build<InjectionPlugin>();
+    Assert.IsType<InjectionPlugin>(wrapper.GetPlugin()).Scheduler.Pause();
+
+    wrapper.ApplySettings(new Dictionary<string, string>());
+    var calls = 0;
+    Assert.IsType<InjectionPlugin>(wrapper.GetPlugin()).Scheduler
+      .OneOff(() => Interlocked.Increment(ref calls), TimeSpan.Zero);
+
+    await Task.Delay(300);
+    Assert.Equal(1, Volatile.Read(ref calls));
+  }
+
+  [Fact]
   public void FilesAndPersistedDataSurviveRestartTest()
   {
     using (var wrapper = Build<InjectionPlugin>())

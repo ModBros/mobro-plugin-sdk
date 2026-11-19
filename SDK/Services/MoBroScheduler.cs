@@ -135,22 +135,25 @@ public sealed class MoBroScheduler : IMoBroScheduler, IDisposable
   /// <inheritdoc />
   public void Pause()
   {
+    if (_disposed) return;
     _logger.LogDebug("Pausing scheduler");
-    _scheduler?.PauseAll();
+    // standby (unlike PauseAll) also holds back jobs scheduled afterwards, so the scheduler must already exist
+    EnsureStarted().GetAwaiter().GetResult();
+    _scheduler?.Standby().GetAwaiter().GetResult();
   }
 
   /// <inheritdoc />
   public void Resume()
   {
     _logger.LogDebug("Resume scheduler");
-    _scheduler?.ResumeAll();
+    _scheduler?.Start().GetAwaiter().GetResult();
   }
 
   /// <inheritdoc />
   public void Clear()
   {
     _logger.LogDebug("Clearing scheduler");
-    _scheduler?.Clear();
+    _scheduler?.Clear().GetAwaiter().GetResult();
   }
 
   private async Task EnsureStarted()

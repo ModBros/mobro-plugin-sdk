@@ -238,6 +238,34 @@ public class MoBroSchedulerTests
   }
 
   [Fact]
+  public async Task PauseBeforeFirstJobIsKept()
+  {
+    var callCount = 0;
+    using var scheduler = new MoBroScheduler(_logger.Object, e => Assert.Fail(e.Message));
+
+    scheduler.Pause();
+    scheduler.Interval(() => Interlocked.Increment(ref callCount), TimeSpan.FromMilliseconds(50), TimeSpan.Zero);
+
+    await Task.Delay(300);
+    Assert.Equal(0, Volatile.Read(ref callCount));
+
+    scheduler.Resume();
+    await Task.Delay(300);
+    Assert.True(Volatile.Read(ref callCount) > 0);
+  }
+
+  [Fact]
+  public void PauseResumeAndClearAfterDisposeDoNothing()
+  {
+    var scheduler = new MoBroScheduler(_logger.Object, e => Assert.Fail(e.Message));
+    scheduler.Dispose();
+
+    scheduler.Pause();
+    scheduler.Resume();
+    scheduler.Clear();
+  }
+
+  [Fact]
   public async Task TestIntervalPauseAndResume()
   {
     var callCount = 0;

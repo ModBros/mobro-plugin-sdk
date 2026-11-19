@@ -112,7 +112,12 @@ public sealed class MoBroPluginWrapper : IDisposable
     if (_plugin != null)
     {
       _logger.LogInformation("Stopping and disposing current plugin instance");
-      if (_moBroScheduler.IsValueCreated) _moBroScheduler.Value.Clear();
+      if (_moBroScheduler.IsValueCreated)
+      {
+        // the new instance starts with an empty scheduler that is not paused
+        _moBroScheduler.Value.Clear();
+        _moBroScheduler.Value.Resume();
+      }
       _plugin.Shutdown();
       _plugin.ShutdownAsync().GetAwaiter().GetResult();
       (_plugin as IDisposable)?.Dispose();

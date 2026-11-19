@@ -43,6 +43,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * `MoBroPluginWrapper.ApplySettings` disposed the previous plugin instance without calling `Shutdown`/`ShutdownAsync`
 * A failing scheduled job of a locally run plugin kept being executed, while MoBro terminates the plugin. All scheduled
   jobs are now removed after the first failure
+* `MoBroScheduler.Pause` had no effect when called before the first task was scheduled
 
 ## 1.2.0 - 2026-09-06
 
