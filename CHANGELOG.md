@@ -31,6 +31,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * Persisted data could not be read back as a base class or interface of the stored type
 * The builders created invalid core type and category ids under some cultures (e.g. `ıcon` instead of `icon` on
   Turkish systems)
+* A failed `MoBroPluginWrapper.ApplySettings` left the wrapper holding the previous, already disposed plugin instance
 
 ## 1.2.0 - 2026-09-06
 

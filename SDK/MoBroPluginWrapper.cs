@@ -114,6 +114,7 @@ public sealed class MoBroPluginWrapper : IDisposable
       _logger.LogInformation("Stopping and disposing current plugin instance");
       if (_moBroScheduler.IsValueCreated) _moBroScheduler.Value.Clear();
       (_plugin as IDisposable)?.Dispose();
+      _plugin = null;
       _moBroService.ClearRegistration();
     }
 

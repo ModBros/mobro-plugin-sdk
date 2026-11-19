@@ -158,6 +158,22 @@ public class MoBroPluginWrapperTests : IDisposable
   }
 
   [Fact]
+  public void FailedApplySettingsDropsDisposedPluginTest()
+  {
+    var wrapper = Build<FailOnSettingPlugin>();
+    var first = Assert.IsType<FailOnSettingPlugin>(wrapper.GetPlugin());
+
+    Assert.Throws<InvalidOperationException>(() =>
+      wrapper.ApplySettings(new Dictionary<string, string> { { "fail", "true" } }));
+
+    Assert.True(first.Disposed);
+    Assert.Null(wrapper.GetPlugin());
+
+    wrapper.Dispose();
+    Assert.Equal(0, first.ShutdownCalls);
+  }
+
+  [Fact]
   public void FilesAndPersistedDataSurviveRestartTest()
   {
     using (var wrapper = Build<InjectionPlugin>())
@@ -226,6 +242,21 @@ public class MoBroPluginWrapperTests : IDisposable
       InitializedAsync = true;
       return Task.CompletedTask;
     }
+  }
+
+  private sealed class FailOnSettingPlugin : IMoBroPlugin, IDisposable
+  {
+    public bool Disposed { get; private set; }
+    public int ShutdownCalls { get; private set; }
+
+    public FailOnSettingPlugin(IMoBroSettings settings)
+    {
+      if (settings.GetValue("fail", false)) throw new InvalidOperationException("construction failed");
+    }
+
+    public void Shutdown() => ShutdownCalls++;
+
+    public void Dispose() => Disposed = true;
   }
 
   private sealed class InjectionPlugin(
