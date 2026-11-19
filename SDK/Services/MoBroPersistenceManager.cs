@@ -70,9 +70,17 @@ public sealed class MoBroPersistenceManager : IMoBroPersistenceManager
       catch (Exception)
       {
         _logger.LogWarning("Failed to serialize data for key: {Key}", key);
-        if (!File.Exists(DataFilePath(fileName)))
+        if (!File.Exists(DataFilePath(fileName)) && _index.Remove(key))
         {
-          _index.Remove(key);
+          try
+          {
+            WriteIndex();
+          }
+          catch (Exception e)
+          {
+            // keep the original exception, the stale entry is dropped by Cleanup() on the next start
+            _logger.LogWarning(e, "Failed to remove key {Key} from the index file", key);
+          }
         }
 
         throw;

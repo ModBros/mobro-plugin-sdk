@@ -33,6 +33,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Turkish systems)
 * A failed `MoBroPluginWrapper.ApplySettings` left the wrapper holding the previous, already disposed plugin instance
 * `MetricValueConverter` read integers above 2^53 back with a different value
+* A failed `IMoBroPersistenceManager.Put` of a new key left an entry pointing to a missing file in the index file
 
 ## 1.2.0 - 2026-09-06
 
