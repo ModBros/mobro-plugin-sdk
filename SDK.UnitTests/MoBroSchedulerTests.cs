@@ -227,6 +227,17 @@ public class MoBroSchedulerTests
   }
 
   [Fact]
+  public void InvalidIntervalAndCronThrow()
+  {
+    using var scheduler = new MoBroScheduler(_logger.Object, e => Assert.Fail(e.Message));
+
+    Assert.ThrowsAny<ArgumentException>(() => scheduler.Interval(() => { }, TimeSpan.Zero, TimeSpan.Zero));
+    Assert.ThrowsAny<ArgumentException>(() =>
+      scheduler.Interval(() => Task.CompletedTask, TimeSpan.FromSeconds(-1), TimeSpan.Zero));
+    Assert.ThrowsAny<ArgumentException>(() => scheduler.Cron(() => { }, "not a cron", TimeZoneInfo.Utc, TimeSpan.Zero));
+  }
+
+  [Fact]
   public async Task TestIntervalPauseAndResume()
   {
     var callCount = 0;

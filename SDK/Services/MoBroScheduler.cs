@@ -89,6 +89,7 @@ public sealed class MoBroScheduler : IMoBroScheduler, IDisposable
   {
     ObjectDisposedException.ThrowIf(_disposed, this);
     Guard.Against.Null(action);
+    Guard.Against.NegativeOrZero(interval);
 
     _logger.LogDebug("Scheduling 'interval' job for interval {Interval} with a delay of {Delay}", interval, delay);
     var trigger = TriggerBuilder
@@ -113,6 +114,10 @@ public sealed class MoBroScheduler : IMoBroScheduler, IDisposable
     Guard.Against.Null(action);
     Guard.Against.NullOrWhiteSpace(cron);
     Guard.Against.Null(timeZone);
+    if (!CronExpression.IsValidExpression(cron))
+    {
+      throw new ArgumentException($"Invalid cron expression: {cron}", nameof(cron));
+    }
 
     _logger.LogDebug("Scheduling 'cron' job for {Cron} with a delay of {Delay}", cron, delay);
     var trigger = TriggerBuilder

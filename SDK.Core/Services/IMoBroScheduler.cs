@@ -22,6 +22,7 @@ public interface IMoBroScheduler
   /// <param name="action">The action to execute</param>
   /// <param name="interval">The interval</param>
   /// <param name="delay">The delay before the first execution</param>
+  /// <exception cref="ArgumentException">The interval is zero or negative.</exception>
   void Interval(Action action, TimeSpan interval, TimeSpan delay);
 
   /// <summary>
@@ -32,6 +33,7 @@ public interface IMoBroScheduler
   /// <param name="cron">The cron string</param>
   /// <param name="timeZone">The timezone</param>
   /// <param name="delay">The delay before the cron task is activated</param>
+  /// <exception cref="ArgumentException">The cron string is not a valid cron expression.</exception>
   void Cron(Action action, string cron, TimeZoneInfo timeZone, TimeSpan delay);
 
   /// <summary>
@@ -51,6 +53,7 @@ public interface IMoBroScheduler
   /// <param name="delay">The delay before the first execution</param>
   /// <param name="cancellationToken">Cancelling the token removes the task from the scheduler. An execution that
   /// is already running is not interrupted.</param>
+  /// <exception cref="ArgumentException">The interval is zero or negative.</exception>
   void Interval(Action action, TimeSpan interval, TimeSpan delay, CancellationToken cancellationToken);
 
   /// <summary>
@@ -63,6 +66,7 @@ public interface IMoBroScheduler
   /// <param name="delay">The delay before the cron task is activated</param>
   /// <param name="cancellationToken">Cancelling the token removes the task from the scheduler. An execution that
   /// is already running is not interrupted.</param>
+  /// <exception cref="ArgumentException">The cron string is not a valid cron expression.</exception>
   void Cron(Action action, string cron, TimeZoneInfo timeZone, TimeSpan delay, CancellationToken cancellationToken);
 
   /// <summary>
@@ -83,6 +87,7 @@ public interface IMoBroScheduler
   /// <param name="delay">The delay before the first execution</param>
   /// <param name="cancellationToken">Cancelling the token removes the task from the scheduler. An execution that
   /// is already running is not interrupted.</param>
+  /// <exception cref="ArgumentException">The interval is zero or negative.</exception>
   void Interval(Func<Task> action, TimeSpan interval, TimeSpan delay, CancellationToken cancellationToken = default);
 
   /// <summary>
@@ -96,6 +101,7 @@ public interface IMoBroScheduler
   /// <param name="delay">The delay before the cron task is activated</param>
   /// <param name="cancellationToken">Cancelling the token removes the task from the scheduler. An execution that
   /// is already running is not interrupted.</param>
+  /// <exception cref="ArgumentException">The cron string is not a valid cron expression.</exception>
   void Cron(Func<Task> action, string cron, TimeZoneInfo timeZone, TimeSpan delay,
     CancellationToken cancellationToken = default);
 
