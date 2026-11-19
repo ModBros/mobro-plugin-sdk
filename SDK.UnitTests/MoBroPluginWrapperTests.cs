@@ -166,11 +166,13 @@ public class MoBroPluginWrapperTests : IDisposable
     Assert.Throws<InvalidOperationException>(() =>
       wrapper.ApplySettings(new Dictionary<string, string> { { "fail", "true" } }));
 
+    Assert.Equal(1, first.ShutdownCalls);
     Assert.True(first.Disposed);
     Assert.Null(wrapper.GetPlugin());
 
+    // not shut down a second time
     wrapper.Dispose();
-    Assert.Equal(0, first.ShutdownCalls);
+    Assert.Equal(1, first.ShutdownCalls);
   }
 
   [Fact]

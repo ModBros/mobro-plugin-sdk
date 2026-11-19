@@ -40,6 +40,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `MetricValueValidationException`
 * Assigning a lazy sequence (e.g. a LINQ query) to `MetricType.Units`, `Action.Settings`, `Category.SubCategories` or
   `Group.SubGroups` made `Register` throw an `InvalidCastException`
+* `MoBroPluginWrapper.ApplySettings` disposed the previous plugin instance without calling `Shutdown`/`ShutdownAsync`
 
 ## 1.2.0 - 2026-09-06
 
