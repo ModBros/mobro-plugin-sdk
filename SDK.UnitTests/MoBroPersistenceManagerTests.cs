@@ -201,6 +201,30 @@ public class MoBroPersistenceManagerTests : IDisposable
   }
 
   [Fact]
+  public void TestTryGet()
+  {
+    Assert.False(_manager.TryGet<int>("unknown", out var missing));
+    Assert.Equal(0, missing);
+
+    _manager.Put("zero", 0);
+    Assert.True(_manager.TryGet<int>("zero", out var zero));
+    Assert.Equal(0, zero);
+
+    Assert.False(_manager.TryGet<string>("zero", out var wrongType));
+    Assert.Null(wrongType);
+  }
+
+  [Fact]
+  public void TestTryGetReadsFromDisk()
+  {
+    _manager.Put("test", "content");
+    var manager = new MoBroPersistenceManager(_testDirectoryPath, _mockLogger.Object);
+
+    Assert.True(manager.TryGet<string>("test", out var data));
+    Assert.Equal("content", data);
+  }
+
+  [Fact]
   public void TestRemoveOfUnknownKeyReturnsFalse()
   {
     Assert.False(_manager.Remove("unknown"));

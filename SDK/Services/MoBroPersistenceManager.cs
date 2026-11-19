@@ -85,52 +85,62 @@ public sealed class MoBroPersistenceManager : IMoBroPersistenceManager
   /// <inheritdoc />
   public T? Get<T>(string key)
   {
+    TryGet<T>(key, out var data);
+    return data;
+  }
+
+  /// <inheritdoc />
+  public bool TryGet<T>(string key, out T? data)
+  {
     lock (_lock)
     {
-      return GetInternal<T>(key);
+      return TryGetInternal(key, out data);
     }
   }
 
-  private T? GetInternal<T>(string key)
+  private bool TryGetInternal<T>(string key, out T? data)
   {
-    if (!_index.TryGetValue(key, out var fileName)) return default;
+    data = default;
+    if (!_index.TryGetValue(key, out var fileName)) return false;
 
     if (_dataCache.TryGetValue(key, out var cachedObject) && cachedObject != null)
     {
       if (cachedObject.GetType() == typeof(T))
       {
-        return (T?)cachedObject;
+        data = (T?)cachedObject;
+        return true;
       }
 
       _logger.LogWarning(
         "Invalid type {StoredType} of stored data for key: {Key}. Type {RequestedType} requested",
         cachedObject.GetType(), typeof(T), key
       );
-      return default;
+      return false;
     }
 
     try
     {
       var entry = JsonSerializer.Deserialize<StorageEntry>(File.ReadAllText(DataFilePath(fileName)),
         _serializerOptions);
-      if (entry == null) return default;
+      if (entry == null) return false;
       if (entry.Type.Equals(typeof(T).FullName))
       {
-        var data = JsonSerializer.Deserialize<T>(entry.Data, _serializerOptions);
+        data = JsonSerializer.Deserialize<T>(entry.Data, _serializerOptions);
         _dataCache[key] = data;
-        return data;
+        return true;
       }
 
       _logger.LogWarning(
         "Can not deserialize stored data of type {StoredType} to {RequestedType} for key: {Key}",
         entry.Type, typeof(T).FullName, key
       );
-      return default;
+      return false;
     }
     catch (Exception e)
     {
       _logger.LogError(e, "Failed to deserialize persisted data for key: {Key}", key);
-      return default;
+      data = default;
+      return false;
     }
   }
 

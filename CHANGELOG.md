@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * Metrics with a `Custom` value type accept values of up to 16384 characters that can be serialized to JSON (they were
   rejected before)
 * `secret` settings field (`SettingsFieldSecret`, `SettingsBuilder.OfTypeSecret()`) for passwords, API keys and the like
+* `IMoBroPersistenceManager.TryGet` to tell a missing key apart from stored default data
 
 ### Changed
 

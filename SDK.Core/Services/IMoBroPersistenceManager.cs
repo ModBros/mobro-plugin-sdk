@@ -23,6 +23,17 @@ public interface IMoBroPersistenceManager
   T? Get<T>(string key);
 
   /// <summary>
+  /// Tries to retrieve data associated with the specified key.
+  /// Unlike <see cref="Get{T}"/>, this allows to distinguish a missing key from stored default data
+  /// (e.g. <c>null</c> or <c>0</c>).
+  /// </summary>
+  /// <typeparam name="T">The type of data to retrieve.</typeparam>
+  /// <param name="key">The key to identify the data.</param>
+  /// <param name="data">The stored data, or default(T) if the key is not found or the object is not of type T.</param>
+  /// <returns>True if data of type T was found for the key; otherwise, false.</returns>
+  bool TryGet<T>(string key, out T? data);
+
+  /// <summary>
   /// Removes data associated with the specified key.
   /// </summary>
   /// <param name="key">The key to identify the data to remove.</param>
