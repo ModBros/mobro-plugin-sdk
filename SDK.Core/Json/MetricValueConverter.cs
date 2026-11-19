@@ -60,7 +60,10 @@ public class MetricValueConverter : JsonConverter<MetricValue>
                   value = reader.GetString();
                   break;
                 case JsonTokenType.Number:
-                  value = reader.GetDouble();
+                  // double, unless that would lose precision of an integer beyond ±2^53
+                  value = reader.TryGetInt64(out var l) && l is > 1L << 53 or < -(1L << 53)
+                    ? (object)l // without the cast the conditional's type is double
+                    : reader.GetDouble();
                   break;
                 default:
                   // not a scalar value (object, array, null,...) => skip the entire sub-tree

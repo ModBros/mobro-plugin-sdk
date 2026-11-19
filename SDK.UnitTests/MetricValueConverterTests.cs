@@ -44,6 +44,17 @@ public class MetricValueConverterTests
     Assert.Equal(42.0, metricValue.Value);
   }
 
+  [Theory]
+  [InlineData(9007199254740993L)]
+  [InlineData(long.MaxValue)]
+  [InlineData(long.MinValue + 1)]
+  public void LargeIntegersKeepPrecisionTest(long value)
+  {
+    var json = JsonSerializer.Serialize(new MetricValue("m1", DateTimeOffset.UtcNow, value), _options);
+
+    Assert.Equal(value, JsonSerializer.Deserialize<MetricValue>(json, _options).Value);
+  }
+
   [Fact]
   public void WriteAndReadTest()
   {
