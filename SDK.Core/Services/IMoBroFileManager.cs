@@ -16,6 +16,7 @@ public interface IMoBroFileManager
 
   /// <summary>
   /// Writes the given text content to the specified file.
+  /// Missing sub-directories (e.g. <c>cache/file.txt</c>) are created.
   /// </summary>
   /// <param name="fileName">The name of the file.</param>
   /// <param name="content">The text content to be written.</param>
@@ -24,6 +25,7 @@ public interface IMoBroFileManager
 
   /// <summary>
   /// Writes the given byte array content to the specified file.
+  /// Missing sub-directories (e.g. <c>cache/file.txt</c>) are created.
   /// </summary>
   /// <param name="fileName">The name of the file.</param>
   /// <param name="content">The byte array content to be written.</param>
@@ -45,4 +47,12 @@ public interface IMoBroFileManager
   /// <returns>The byte array content of the file.</returns>
   /// <exception cref="MoBro.Plugin.SDK.Exceptions.PluginException">The file name is invalid or points outside of the plugins data directory.</exception>
   byte[] ReadBytes(string fileName);
+
+  /// <summary>
+  /// Deletes the specified file.
+  /// </summary>
+  /// <param name="fileName">The name of the file.</param>
+  /// <returns><c>true</c> if the file was deleted; <c>false</c> if it did not exist.</returns>
+  /// <exception cref="MoBro.Plugin.SDK.Exceptions.PluginException">The file name is invalid or points outside of the plugins data directory.</exception>
+  bool Delete(string fileName);
 }

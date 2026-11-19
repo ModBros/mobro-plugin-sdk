@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   rejected before)
 * `secret` settings field (`SettingsFieldSecret`, `SettingsBuilder.OfTypeSecret()`) for passwords, API keys and the like
 * `IMoBroPersistenceManager.TryGet` to tell a missing key apart from stored default data
+* `IMoBroFileManager.Delete`, and writing a file now creates missing sub-directories
 
 ### Changed
 

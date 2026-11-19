@@ -83,6 +83,7 @@ public class MoBroFileManagerTests : IDisposable
     Assert.Throws<PluginException>(() => _moBroFileManager.ReadText(fileName));
     Assert.Throws<PluginException>(() => _moBroFileManager.ReadBytes(fileName));
     Assert.Throws<PluginException>(() => _moBroFileManager.Exists(fileName));
+    Assert.Throws<PluginException>(() => _moBroFileManager.Delete(fileName));
 
     Assert.False(File.Exists(Path.Combine(_testDirectoryPath, fileName)));
   }
@@ -105,15 +106,24 @@ public class MoBroFileManagerTests : IDisposable
   }
 
   [Fact]
-  public void SubDirectoryIsAllowedTest()
+  public void SubDirectoryIsCreatedTest()
   {
-    Directory.CreateDirectory(Path.Combine(_testDirectoryPath, "sub"));
-    const string fileName = "sub/test.txt";
+    _moBroFileManager.WriteText("sub/text.txt", "content");
+    _moBroFileManager.WriteBytes("other/nested/bytes.bin", [1, 2, 3]);
 
-    _moBroFileManager.WriteText(fileName, "content");
+    Assert.Equal("content", _moBroFileManager.ReadText("sub/text.txt"));
+    Assert.Equal([1, 2, 3], _moBroFileManager.ReadBytes("other/nested/bytes.bin"));
+  }
 
-    Assert.True(_moBroFileManager.Exists(fileName));
-    Assert.Equal("content", _moBroFileManager.ReadText(fileName));
+  [Fact]
+  public void DeleteTest()
+  {
+    _moBroFileManager.WriteText("sub/test.txt", "content");
+
+    Assert.True(_moBroFileManager.Delete("sub/test.txt"));
+    Assert.False(_moBroFileManager.Exists("sub/test.txt"));
+    Assert.False(_moBroFileManager.Delete("sub/test.txt"));
+    Assert.False(_moBroFileManager.Delete("missing.txt"));
   }
 
   [Theory]

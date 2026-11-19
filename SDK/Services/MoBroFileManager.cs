@@ -32,14 +32,14 @@ public sealed class MoBroFileManager : IMoBroFileManager
   /// <inheritdoc />
   public void WriteText(string fileName, string content)
   {
-    File.WriteAllText(AbsPath(fileName), content);
+    File.WriteAllText(WritePath(fileName), content);
     _logger.LogDebug("Wrote {CharCount} chars to file: {File}", content.Length, fileName);
   }
 
   /// <inheritdoc />
   public void WriteBytes(string fileName, byte[] content)
   {
-    File.WriteAllBytes(AbsPath(fileName), content);
+    File.WriteAllBytes(WritePath(fileName), content);
     _logger.LogDebug("Wrote {ByteCount} bytes to file: {File}", content.Length, fileName);
   }
 
@@ -48,6 +48,24 @@ public sealed class MoBroFileManager : IMoBroFileManager
 
   /// <inheritdoc />
   public byte[] ReadBytes(string fileName) => File.ReadAllBytes(AbsPath(fileName));
+
+  /// <inheritdoc />
+  public bool Delete(string fileName)
+  {
+    var path = AbsPath(fileName);
+    if (!File.Exists(path)) return false;
+
+    File.Delete(path);
+    _logger.LogDebug("Deleted file: {File}", fileName);
+    return true;
+  }
+
+  private string WritePath(string file)
+  {
+    var path = AbsPath(file);
+    Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+    return path;
+  }
 
   private string AbsPath(string file)
   {
