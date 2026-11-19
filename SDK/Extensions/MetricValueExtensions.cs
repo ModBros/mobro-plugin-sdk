@@ -126,7 +126,8 @@ internal static class MetricValueExtensions
     {
       serialized = metricValue.Value as string ?? JsonSerializer.Serialize(metricValue.Value);
     }
-    catch (Exception e) when (e is JsonException or NotSupportedException)
+    // ArgumentException: NaN and infinity, which have no JSON representation
+    catch (Exception e) when (e is JsonException or NotSupportedException or ArgumentException)
     {
       throw new MetricValueValidationException(metricValue.Id,
         $"Custom value of metric '{metricValue.Id}' can not be serialized to JSON");

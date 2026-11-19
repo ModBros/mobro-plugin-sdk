@@ -196,6 +196,8 @@ public class MetricValueValidationTests
 
     Assert.Throws<MetricValueValidationException>(() => _service.UpdateMetricValue("m1", cycle));
     Assert.Throws<MetricValueValidationException>(() => _service.UpdateMetricValue("m1", typeof(string)));
+    Assert.Throws<MetricValueValidationException>(() => _service.UpdateMetricValue("m1", new { A = double.NaN }));
+    Assert.Throws<MetricValueValidationException>(() => _service.UpdateMetricValue("m1", double.PositiveInfinity));
   }
 
   [Fact]
