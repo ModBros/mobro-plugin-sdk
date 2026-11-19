@@ -88,12 +88,11 @@ public class MoBroPluginWrapperTests : IDisposable
   }
 
   [Fact]
-  public void InvokeUnknownActionIsIgnoredTest()
+  public void InvokeUnknownActionThrowsTest()
   {
     using var wrapper = Build<TestPlugin>();
 
-    wrapper.InvokeAction("unknown");
-
+    Assert.Throws<ArgumentException>(() => wrapper.InvokeAction("unknown"));
     Assert.Null(((TestPlugin)wrapper.GetPlugin()!).InvokedWith);
   }
 

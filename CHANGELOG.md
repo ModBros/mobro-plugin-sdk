@@ -46,6 +46,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * `MoBroScheduler.Pause` had no effect when called before the first task was scheduled
 * A `Custom` metric value containing `NaN` or infinity threw an `ArgumentException` instead of a
   `MetricValueValidationException`
+* `MoBroPluginWrapper.InvokeAction` silently ignored an unknown action id, so a test with a mistyped id passed. It now
+  throws an `ArgumentException`
 
 ## 1.2.0 - 2026-09-06
 

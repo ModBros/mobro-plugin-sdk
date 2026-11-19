@@ -92,6 +92,7 @@ public sealed class MoBroPluginWrapper : IDisposable
   /// </summary>
   /// <param name="actionId">The ID of the action to invoke.</param>
   /// <param name="settings">The settings to pass to the action (optional).</param>
+  /// <exception cref="ArgumentException">No action with the given id is registered.</exception>
   public void InvokeAction(string actionId, IDictionary<string, string>? settings = null)
   {
     var action = _moBroService
@@ -99,8 +100,7 @@ public sealed class MoBroPluginWrapper : IDisposable
       .FirstOrDefault(a => a.Id == actionId);
     if (action == null)
     {
-      _logger.LogWarning("Action {ActionId} does not exist. Can not invoke", actionId);
-      return;
+      throw new ArgumentException($"Action '{actionId}' is not registered", nameof(actionId));
     }
 
     _logger.LogDebug("Invoking action: {ActionId}", action.Id);
