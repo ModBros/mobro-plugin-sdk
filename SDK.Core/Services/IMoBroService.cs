@@ -19,8 +19,14 @@ public interface IMoBroService
   /// If an item is invalid, the items before it remain registered.
   /// </summary>
   /// <param name="items">The items to register.</param>
+  /// <remarks>
+  /// A category or group is registered together with its sub categories or sub groups, each as an item of its own.
+  /// </remarks>
   /// <exception cref="System.ArgumentNullException">The items are null.</exception>
-  /// <exception cref="MoBroItemValidationException">One of the items is invalid</exception>
+  /// <exception cref="MoBroItemValidationException">
+  /// One of the items or their sub categories / sub groups is invalid, nested deeper than 3 levels, or an id is used
+  /// more than once within a category or group
+  /// </exception>
   void Register(IEnumerable<IMoBroItem> items);
 
   /// <summary>
@@ -33,18 +39,23 @@ public interface IMoBroService
   /// or the icon of a category) must be registered before it. Core types and core categories are always known.</item>
   /// <item>Labels and descriptions exceeding their maximum length are truncated instead of rejected.</item>
   /// <item>Ids longer than 36 characters are mapped to a shorter id for internal use in MoBro.</item>
+  /// <item>A category or group is registered together with its sub categories or sub groups, each as an item of its
+  /// own. The whole tree is validated first, so an invalid sub item registers nothing of it.</item>
   /// </list>
   /// </remarks>
   /// <param name="item">The item to register.</param>
   /// <exception cref="System.ArgumentNullException">The item is null.</exception>
-  /// <exception cref="MoBroItemValidationException">The item is invalid or references an item that is not
-  /// registered</exception>
+  /// <exception cref="MoBroItemValidationException">
+  /// The item or one of its sub categories / sub groups is invalid or references an item that is not registered, is
+  /// nested deeper than 3 levels, or an id is used more than once within the category or group
+  /// </exception>
   void Register(IMoBroItem item);
 
   /// <summary>
   /// Unregister items with the service. See <see cref="Unregister(string)"/>.
   /// </summary>
   /// <param name="ids">The ids of the items to unregister.</param>
+  /// <remarks>A category or group is unregistered together with all of its sub categories or sub groups.</remarks>
   /// <exception cref="System.ArgumentNullException">The ids are null.</exception>
   void Unregister(IEnumerable<string> ids);
 
@@ -53,6 +64,7 @@ public interface IMoBroService
   /// An id that is not registered is ignored.
   /// </summary>
   /// <param name="id">The id of the item to unregister.</param>
+  /// <remarks>A category or group is unregistered together with all of its sub categories or sub groups.</remarks>
   /// <exception cref="System.ArgumentNullException">The id is null.</exception>
   /// <exception cref="System.ArgumentException">The id is empty.</exception>
   void Unregister(string id);

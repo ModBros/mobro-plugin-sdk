@@ -109,6 +109,9 @@ public sealed class CategoryBuilder :
     /// <summary>
     /// Adds a subcategory to the <see cref="Category"/>
     /// </summary>
+    /// <remarks>
+    /// The subcategory is registered as a category of its own, see <see cref="Category.SubCategories"/> for the rules.
+    /// </remarks>
     /// <param name="builder">The builder function for the subcategory</param>
     /// <returns>The building stage</returns>
     IBuildStage WithSubCategory(Func<IIdStage, Category> builder);

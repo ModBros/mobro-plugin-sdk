@@ -40,8 +40,15 @@ public sealed class Group : IMoBroItem, IMoBroLabeledItem
   public string? Icon { get; set; }
 
   /// <summary>
-  /// Optional sub groups
+  /// Optional sub groups (at most 10 per group)
   /// </summary>
+  /// <remarks>
+  /// Every sub group is registered together with this group as a group of its own: metrics and actions can be part of
+  /// it and <see cref="Services.IMoBroService.TryGet{T}"/> finds it by its id, which has to be unique within the plugin.
+  /// Nesting is limited to 3 levels (group, sub group, sub sub group), MoBro skips deeper ones. Unregistering this group
+  /// also unregisters its sub groups. To change the sub groups of a registered group, unregister it and register it
+  /// again.
+  /// </remarks>
   [MaxLength(10)]
   public IEnumerable<Group>? SubGroups
   {

@@ -170,6 +170,99 @@ public class MoBroServiceTests
     Assert.Equal(inner, wrappedException.InnerException);
   }
 
+  [Fact]
+  public void RegisterCategoryRegistersItsSubCategoriesAsItemsTest()
+  {
+    _service.Register(Tree("root", Tree("child", Tree("grandchild"))));
+
+    Assert.Equal(3, _service.GetAll<Category>().Count());
+    Assert.True(_service.TryGet<Category>("grandchild", out _));
+
+    // a metric can be assigned to a sub-category
+    _service.Register(CreateMetric("m1", "grandchild"));
+    Assert.True(_service.TryGet<Metric>("m1", out _));
+  }
+
+  [Fact]
+  public void RegisterGroupRegistersItsSubGroupsAsItemsTest()
+  {
+    _service.Register(new Group
+    {
+      Id = "g1", Label = "label", SubGroups = [new Group { Id = "g1.sub", Label = "label" }]
+    });
+    _service.Register(CreateCategory("cat1"));
+
+    _service.Register(MoBroItem.CreateMetric()
+      .WithId("m1")
+      .WithLabel("label")
+      .OfType(CoreMetricType.Numeric)
+      .OfCategory("cat1")
+      .OfGroup("g1.sub")
+      .AsDynamicValue()
+      .Build());
+
+    Assert.True(_service.TryGet<Group>("g1.sub", out _));
+    Assert.True(_service.TryGet<Metric>("m1", out _));
+  }
+
+  [Fact]
+  public void RegisterThrowsForSubCategoriesNestedDeeperThanThreeLevelsTest()
+  {
+    Assert.Throws<MoBroItemValidationException>(() =>
+      _service.Register(Tree("l1", Tree("l2", Tree("l3", Tree("l4"))))));
+
+    Assert.Empty(_service.GetAll());
+  }
+
+  [Fact]
+  public void RegisterThrowsForAnInvalidSubCategoryAndRegistersNothingOfTheTreeTest()
+  {
+    var root = Tree("root", Tree("valid"), new Category { Id = "invalid id", Label = "label" });
+
+    Assert.Throws<MoBroItemValidationException>(() => _service.Register(root));
+
+    Assert.Empty(_service.GetAll());
+  }
+
+  [Fact]
+  public void RegisterThrowsForAnIdUsedTwiceInTheTreeTest()
+  {
+    Assert.Throws<MoBroItemValidationException>(() => _service.Register(Tree("root", Tree("dup"), Tree("dup"))));
+
+    // a cyclic object graph ends the same way
+    var cyclic = Tree("cyclic");
+    cyclic.SubCategories = [cyclic];
+    Assert.Throws<MoBroItemValidationException>(() => _service.Register(cyclic));
+
+    Assert.Empty(_service.GetAll());
+  }
+
+  [Fact]
+  public void UnregisterRemovesAllSubCategoriesButKeepsTheParentOfARemovedChildTest()
+  {
+    _service.Register(Tree("root", Tree("child", Tree("grandchild")), Tree("sibling")));
+
+    _service.Unregister("child");
+    Assert.Equal(["root", "sibling"], _service.GetAll<Category>().Select(c => c.Id).Order());
+
+    _service.Unregister("root");
+    Assert.Empty(_service.GetAll());
+  }
+
+  [Fact]
+  public void RegisterAsARootAfterBeingASubCategoryDropsTheParentTest()
+  {
+    _service.Register(Tree("root", Tree("child")));
+    _service.Register(Tree("child"));
+
+    _service.Unregister("root");
+
+    Assert.True(_service.TryGet<Category>("child", out _));
+  }
+
+  private static Category Tree(string id, params Category[] children) =>
+    new() { Id = id, Label = "label", SubCategories = children.ToList() };
+
   private void RegisterMetric(string id)
   {
     _service.Register(CreateCategory("cat1"));

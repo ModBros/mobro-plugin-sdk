@@ -34,7 +34,7 @@ public sealed class Metric : IMoBroItem, IMoBroLabeledItem, IMoBroCategorizedIte
   public required string TypeId { get; set; }
 
   /// <summary>
-  /// The category this metric is assigned to (id of a registered <see cref="Category"/>)
+  /// The category this metric is assigned to (id of a registered <see cref="Category"/>, a sub category included)
   /// </summary>
   [Required]
   [Length(1, 256)]
@@ -54,7 +54,7 @@ public sealed class Metric : IMoBroItem, IMoBroLabeledItem, IMoBroCategorizedIte
   public string? Description { get; set; }
 
   /// <summary>
-  /// An optional group this metric is part of (id of a registered <see cref="Group"/>)
+  /// An optional group this metric is part of (id of a registered <see cref="Group"/>, a sub group included)
   /// </summary>
   [Length(1, 256)]
   [RegularExpression(@"^[\w\.\-]+$")]

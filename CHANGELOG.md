@@ -24,6 +24,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * Expanded the API documentation: plugin lifecycle and constructor injection, registration and value update rules,
   what happens when a scheduled task fails, the supported settings value types and the exceptions of the services
   and builders
+* The XML docs of `Category.SubCategories`, `Group.SubGroups`, `IMoBroService.Register`/`Unregister` and the
+  `CategoryId`/`GroupId` of metrics and actions describe how MoBro handles sub categories and sub groups
 
 ### Fixed
 
@@ -48,6 +50,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * A failing scheduled job of a locally run plugin kept being executed, while MoBro terminates the plugin. All scheduled
   jobs are now removed after the first failure
 * `MoBroScheduler.Pause` had no effect when called before the first task was scheduled
+* The `MoBroService` of a locally run plugin now handles sub categories and sub groups like MoBro: they are validated
+  and registered as items of their own (so metrics and actions can be assigned to them), nesting deeper than 3 levels
+  or an id used twice within a category or group is rejected, and unregistering a category or group also unregisters
+  its sub items
 * A `Custom` metric value containing `NaN` or infinity threw an `ArgumentException` instead of a
   `MetricValueValidationException`
 * `MoBroPluginWrapper.InvokeAction` silently ignored an unknown action id, so a test with a mistyped id passed. It now

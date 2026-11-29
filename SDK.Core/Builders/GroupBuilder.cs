@@ -108,6 +108,9 @@ public sealed class GroupBuilder :
     /// <summary>
     /// Adds a subgroup to the <see cref="Group"/>
     /// </summary>
+    /// <remarks>
+    /// The subgroup is registered as a group of its own, see <see cref="Group.SubGroups"/> for the rules.
+    /// </remarks>
     /// <param name="builder">The builder function for the subgroup</param>
     /// <returns>The building stage</returns>
     IBuildStage WithSubGroup(Func<IIdStage, Group> builder);

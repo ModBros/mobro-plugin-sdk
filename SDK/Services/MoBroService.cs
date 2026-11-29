@@ -9,6 +9,7 @@ using MoBro.Plugin.SDK.Enums;
 using MoBro.Plugin.SDK.Exceptions;
 using MoBro.Plugin.SDK.Extensions;
 using MoBro.Plugin.SDK.Models;
+using MoBro.Plugin.SDK.Models.Categories;
 using MoBro.Plugin.SDK.Models.Metrics;
 
 namespace MoBro.Plugin.SDK.Services;
@@ -25,7 +26,13 @@ public sealed class MoBroService : IMoBroService
   // resolving the value type of a metric requires multiple lookups, so it is cached for the value updates
   private readonly IDictionary<string, MetricValueType> _metricValueTypes;
 
+  // child id -> parent id of the registered sub-categories and sub-groups
+  private readonly IDictionary<string, string> _parents = new ConcurrentDictionary<string, string>();
+
   private const int IdShortenLength = 36;
+
+  // the levels MoBro accepts, the root included (root, child, grandchild)
+  private const int MaxNestingDepth = 3;
 
   /// <summary>
   /// Instantiates a new MoBroService
@@ -52,19 +59,35 @@ public sealed class MoBroService : IMoBroService
   public void Register(IMoBroItem item)
   {
     Guard.Against.Null(item);
-    _items[item.Id] = item
-      .TruncateLabels()
-      .Validate(this);
-    _metricValueTypes.Clear();
 
-    _logger.LogInformation("Registered {ItemType}: {ItemId}", item.GetType().Name, item.Id);
-    if (item.Id.Length > IdShortenLength)
+    // like MoBro, the sub-categories and sub-groups are registered as items of their own
+    var items = item switch
     {
-      _logger.LogInformation(
-        "ID '{ItemId}' exceeds length of {ItemIdMaxLength} and will be mapped to a shorter ID for internal use in MoBro",
-        item.Id, IdShortenLength
-      );
+      Category category => Flatten(category, c => c.SubCategories),
+      Group group => Flatten(group, g => g.SubGroups),
+      _ => [(item, null)]
+    };
+
+    // the whole tree is validated first, so an invalid sub-item registers nothing of it
+    foreach (var (i, _) in items) i.TruncateLabels().Validate(this);
+
+    foreach (var (i, parent) in items)
+    {
+      _items[i.Id] = i;
+      if (parent == null) _parents.Remove(i.Id);
+      else _parents[i.Id] = parent;
+
+      _logger.LogInformation("Registered {ItemType}: {ItemId}", i.GetType().Name, i.Id);
+      if (i.Id.Length > IdShortenLength)
+      {
+        _logger.LogInformation(
+          "ID '{ItemId}' exceeds length of {ItemIdMaxLength} and will be mapped to a shorter ID for internal use in MoBro",
+          i.Id, IdShortenLength
+        );
+      }
     }
+
+    _metricValueTypes.Clear();
   }
 
   /// <inheritdoc />
@@ -79,7 +102,13 @@ public sealed class MoBroService : IMoBroService
   /// <inheritdoc />
   public void Unregister(string id)
   {
-    _items.Remove(Guard.Against.NullOrEmpty(id));
+    Guard.Against.NullOrEmpty(id);
+
+    // like MoBro, a category or group is unregistered together with its sub-items
+    foreach (var child in _parents.Where(p => p.Value == id).Select(p => p.Key).ToList()) Unregister(child);
+    _parents.Remove(id);
+
+    _items.Remove(id);
     _metricValues.Remove(id);
     _metricValueTypes.Clear();
     _logger.LogInformation("Unregistered Item: {ItemId}", id);
@@ -117,6 +146,7 @@ public sealed class MoBroService : IMoBroService
   public void ClearRegistration()
   {
     _items.Clear();
+    _parents.Clear();
     _metricValues.Clear();
     _metricValueTypes.Clear();
     _logger.LogInformation("Cleared all registrations");
@@ -177,6 +207,39 @@ public sealed class MoBroService : IMoBroService
   public MetricValue? GetMetricValue(string id)
   {
     return _metricValues.TryGetValue(Guard.Against.NullOrEmpty(id), out var knownValue) ? knownValue : null;
+  }
+
+  /// <summary>
+  /// Flattens a category or group and its nested items (pre-order) into the items and the ids of their parents.
+  /// </summary>
+  /// <exception cref="MoBroItemValidationException">
+  /// An item is nested deeper than MoBro allows, or an id is used more than once in the tree (which also ends a cyclic
+  /// object graph)
+  /// </exception>
+  private static List<(IMoBroItem Item, string? Parent)> Flatten<T>(T root, Func<T, IEnumerable<T>?> children)
+    where T : IMoBroItem
+  {
+    var result = new List<(IMoBroItem, string?)>();
+    var ids = new HashSet<string>();
+    Add(root, null, 1);
+    return result;
+
+    void Add(T item, string? parent, int depth)
+    {
+      if (depth > MaxNestingDepth)
+      {
+        throw new MoBroItemValidationException(item.Id,
+          $"'{item.Id}' is nested deeper than {MaxNestingDepth} levels below '{root.Id}'");
+      }
+
+      if (!ids.Add(item.Id))
+      {
+        throw new MoBroItemValidationException(item.Id, $"Id '{item.Id}' is used more than once below '{root.Id}'");
+      }
+
+      result.Add((item, parent));
+      foreach (var child in children(item) ?? []) Add(child, item.Id, depth + 1);
+    }
   }
 
   /// <summary>

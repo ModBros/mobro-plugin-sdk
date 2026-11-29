@@ -36,7 +36,7 @@ public sealed class Action : IMoBroItem, IMoBroLabeledItem, IMoBroCategorizedIte
   public string? Description { get; set; }
 
   /// <summary>
-  /// The category this action is assigned to (id of a registered <see cref="Category"/>)
+  /// The category this action is assigned to (id of a registered <see cref="Category"/>, a sub category included)
   /// </summary>
   [Required]
   [Length(1, 256)]
@@ -44,7 +44,7 @@ public sealed class Action : IMoBroItem, IMoBroLabeledItem, IMoBroCategorizedIte
   public required string CategoryId { get; set; }
 
   /// <summary>
-  /// An optional group this action is part of (id of a registered <see cref="Group"/>)
+  /// An optional group this action is part of (id of a registered <see cref="Group"/>, a sub group included)
   /// </summary>
   [Length(1, 256)]
   [RegularExpression(@"^[\w\.\-]+$")]
