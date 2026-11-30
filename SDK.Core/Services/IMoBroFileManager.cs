@@ -1,8 +1,8 @@
 ﻿namespace MoBro.Plugin.SDK.Services;
 
 /// <summary>
-/// Provides and easy way for the plugin to manage files.
-/// Files are automatically stored in the plugins data directory.
+/// Provides an easy way for the plugin to manage files.
+/// Files are automatically stored in the plugin's data directory.
 /// </summary>
 public interface IMoBroFileManager
 {
@@ -11,7 +11,7 @@ public interface IMoBroFileManager
   /// </summary>
   /// <param name="fileName">The name of the file.</param>
   /// <returns><c>true</c> if the file exists; otherwise, <c>false</c>.</returns>
-  /// <exception cref="MoBro.Plugin.SDK.Exceptions.PluginException">The file name is invalid or points outside of the plugins data directory.</exception>
+  /// <exception cref="MoBro.Plugin.SDK.Exceptions.PluginException">The file name is invalid or points outside of the plugin's data directory.</exception>
   bool Exists(string fileName);
 
   /// <summary>
@@ -20,7 +20,7 @@ public interface IMoBroFileManager
   /// </summary>
   /// <param name="fileName">The name of the file.</param>
   /// <param name="content">The text content to be written.</param>
-  /// <exception cref="MoBro.Plugin.SDK.Exceptions.PluginException">The file name is invalid or points outside of the plugins data directory.</exception>
+  /// <exception cref="MoBro.Plugin.SDK.Exceptions.PluginException">The file name is invalid or points outside of the plugin's data directory.</exception>
   void WriteText(string fileName, string content);
 
   /// <summary>
@@ -29,7 +29,7 @@ public interface IMoBroFileManager
   /// </summary>
   /// <param name="fileName">The name of the file.</param>
   /// <param name="content">The byte array content to be written.</param>
-  /// <exception cref="MoBro.Plugin.SDK.Exceptions.PluginException">The file name is invalid or points outside of the plugins data directory.</exception>
+  /// <exception cref="MoBro.Plugin.SDK.Exceptions.PluginException">The file name is invalid or points outside of the plugin's data directory.</exception>
   void WriteBytes(string fileName, byte[] content);
 
   /// <summary>
@@ -37,7 +37,7 @@ public interface IMoBroFileManager
   /// </summary>
   /// <param name="fileName">The name of the file.</param>
   /// <returns>The text content of the file.</returns>
-  /// <exception cref="MoBro.Plugin.SDK.Exceptions.PluginException">The file name is invalid or points outside of the plugins data directory.</exception>
+  /// <exception cref="MoBro.Plugin.SDK.Exceptions.PluginException">The file name is invalid or points outside of the plugin's data directory.</exception>
   string ReadText(string fileName);
 
   /// <summary>
@@ -45,7 +45,7 @@ public interface IMoBroFileManager
   /// </summary>
   /// <param name="fileName">The name of the file.</param>
   /// <returns>The byte array content of the file.</returns>
-  /// <exception cref="MoBro.Plugin.SDK.Exceptions.PluginException">The file name is invalid or points outside of the plugins data directory.</exception>
+  /// <exception cref="MoBro.Plugin.SDK.Exceptions.PluginException">The file name is invalid or points outside of the plugin's data directory.</exception>
   byte[] ReadBytes(string fileName);
 
   /// <summary>
@@ -53,6 +53,6 @@ public interface IMoBroFileManager
   /// </summary>
   /// <param name="fileName">The name of the file.</param>
   /// <returns><c>true</c> if the file was deleted; <c>false</c> if it did not exist.</returns>
-  /// <exception cref="MoBro.Plugin.SDK.Exceptions.PluginException">The file name is invalid or points outside of the plugins data directory.</exception>
+  /// <exception cref="MoBro.Plugin.SDK.Exceptions.PluginException">The file name is invalid or points outside of the plugin's data directory.</exception>
   bool Delete(string fileName);
 }

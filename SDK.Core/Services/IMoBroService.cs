@@ -26,7 +26,7 @@ public interface IMoBroService
   /// </summary>
   /// <param name="item">The item to register.</param>
   /// <exception cref="System.ArgumentNullException">The item is null.</exception>
-  /// <exception cref="MoBroItemValidationException">The item invalid</exception>
+  /// <exception cref="MoBroItemValidationException">The item is invalid</exception>
   void Register(IMoBroItem item);
 
   /// <summary>
@@ -76,7 +76,7 @@ public interface IMoBroService
   /// </summary>
   /// <param name="values">The <see cref="MetricValue"/>s</param>
   /// <exception cref="System.ArgumentNullException">The collection is null.</exception>
-  /// <exception cref="MetricValueValidationException">One of the metric values are invalid</exception>
+  /// <exception cref="MetricValueValidationException">One of the metric values is invalid</exception>
   void UpdateMetricValues(IEnumerable<MetricValue> values);
 
   /// <summary>
@@ -93,7 +93,7 @@ public interface IMoBroService
   /// <param name="value">The new value of the metric</param>
   /// <param name="timestamp">The date and time the value was recorded or measured at (in UTC)</param>
   /// <exception cref="System.ArgumentNullException">The id is null.</exception>
-  /// <exception cref="MetricValueValidationException">The metric values is invalid</exception>
+  /// <exception cref="MetricValueValidationException">The metric value is invalid</exception>
   void UpdateMetricValue(string id, object? value, DateTime timestamp);
 
   /// <summary>
@@ -102,7 +102,7 @@ public interface IMoBroService
   /// <param name="id">The id of the metric</param>
   /// <param name="value">The new value of the metric</param>
   /// <exception cref="System.ArgumentNullException">The id is null.</exception>
-  /// <exception cref="MetricValueValidationException">The metric values is invalid</exception>
+  /// <exception cref="MetricValueValidationException">The metric value is invalid</exception>
   void UpdateMetricValue(string id, object? value);
 
   /// <summary>
@@ -127,7 +127,7 @@ public interface IMoBroService
   void Error(string message);
 
   /// <summary>
-  /// Notifies the service that an unrecoverable error has occured.
+  /// Notifies the service that an unrecoverable error has occurred.
   /// This will cause the service to terminate the plugin.
   /// </summary>
   /// <param name="exception">The occurred exception</param>

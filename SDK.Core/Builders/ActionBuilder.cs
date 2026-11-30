@@ -256,7 +256,7 @@ public sealed class ActionBuilder :
     public IMetricStage OfGroup(Group group);
 
     /// <summary>
-    /// Builds the  <see cref="Models.Actions.Action"/> without 
+    /// Builds the <see cref="Models.Actions.Action"/> without 
     /// a <see cref="Group"/>
     /// </summary>
     /// <returns>The next building stage</returns>

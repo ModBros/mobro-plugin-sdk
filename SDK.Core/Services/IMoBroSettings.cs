@@ -3,7 +3,7 @@
 namespace MoBro.Plugin.SDK.Services;
 
 /// <summary>
-/// Access to the plugins settings values.
+/// Access to the plugin's settings values.
 /// </summary>
 public interface IMoBroSettings
 {
@@ -26,7 +26,7 @@ public interface IMoBroSettings
   /// <typeparam name="T">The type of the settings value (e.g. bool).</typeparam>
   /// <returns>The current value of the setting if set; the default value otherwise.</returns>
   /// <exception cref="System.ArgumentNullException">The key is null.</exception>
-  /// <exception cref="PluginException">An error occured while parsing the settings value.</exception>
+  /// <exception cref="PluginException">An error occurred while parsing the settings value.</exception>
   T GetValue<T>(string key, T defaultValue);
 
   /// <summary>
@@ -40,6 +40,6 @@ public interface IMoBroSettings
   /// <typeparam name="T">The type to get the settings value in (e.g. bool).</typeparam>
   /// <returns>true if the setting with the specified key is found; otherwise false.</returns>
   /// <exception cref="System.ArgumentNullException">The key is null.</exception>
-  /// <exception cref="PluginException">An error occured while parsing the settings value.</exception>
+  /// <exception cref="PluginException">An error occurred while parsing the settings value.</exception>
   bool TryGetValue<T>(string key, out T? value);
 }

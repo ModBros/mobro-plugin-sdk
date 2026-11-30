@@ -277,7 +277,7 @@ public sealed class MetricBuilder :
     public IBuildStage OfGroup(Group group);
 
     /// <summary>
-    /// Builds the  <see cref="Metric"/> without 
+    /// Builds the <see cref="Metric"/> without 
     /// a <see cref="Group"/>
     /// </summary>
     /// <returns>The next building stage</returns>

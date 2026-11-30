@@ -51,7 +51,7 @@ public sealed class Action : IMoBroItem, IMoBroLabeledItem, IMoBroCategorizedIte
   public string? GroupId { get; set; }
 
   /// <summary>
-  /// An optional metric that represents the value this action adjusts or influences <see cref="Metric"/>)
+  /// An optional metric that represents the value this action adjusts or influences (id of a registered <see cref="Metric"/>)
   /// </summary>
   [Length(1, 256)]
   [RegularExpression(@"^[\w\.\-]+$")]
