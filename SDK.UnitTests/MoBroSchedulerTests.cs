@@ -217,6 +217,46 @@ public class MoBroSchedulerTests
     Assert.False(wasCalled);
   }
 
+  [Fact]
+  public async Task CancellingTokenDuringExecutionIsNoError()
+  {
+    var started = new TaskCompletionSource();
+    using var cts = new CancellationTokenSource();
+    // the error handler runs on a scheduler thread, where Assert.Fail would go unnoticed
+    Exception? cancelledError = null;
+    Exception? error = null;
+    using var scheduler = new MoBroScheduler(_logger.Object, e => cancelledError = e);
+    using var failingScheduler = new MoBroScheduler(_logger.Object, e => error = e);
+
+    scheduler.OneOff(async () =>
+    {
+      started.SetResult();
+      await Task.Delay(Timeout.Infinite, cts.Token);
+    }, TimeSpan.Zero, cts.Token);
+    // without a cancelled token of its own, the same exception still is a failure
+    failingScheduler.OneOff(() => throw new OperationCanceledException(), TimeSpan.Zero);
+
+    await started.Task.WaitAsync(TimeSpan.FromSeconds(5));
+    await cts.CancelAsync();
+    await Task.Delay(200);
+    Assert.Null(cancelledError);
+    Assert.IsAssignableFrom<OperationCanceledException>(error);
+  }
+
+  [Fact]
+  public async Task FinishedOneOffNoLongerReactsToItsToken()
+  {
+    using var cts = new CancellationTokenSource();
+    using var scheduler = new MoBroScheduler(_logger.Object, e => Assert.Fail(e.Message));
+
+    scheduler.OneOff(() => { }, TimeSpan.Zero, cts.Token);
+    await Task.Delay(200);
+    await cts.CancelAsync();
+
+    Assert.DoesNotContain(_logger.Invocations,
+      i => i.Arguments.Any(a => a?.ToString()?.Contains("Removing cancelled job") == true));
+  }
+
   private static void InterlockedMax(ref int target, int value)
   {
     int current;

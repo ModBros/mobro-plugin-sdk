@@ -14,7 +14,9 @@ namespace MoBro.Plugin.SDK.Services;
 /// interval, the next execution starts once the previous one has finished.</item>
 /// <item><b>An exception thrown by a task is treated as an unrecoverable plugin error</b>
 /// (see <see cref="IMoBroService.Error(Exception)"/>): all scheduled tasks are removed and the plugin is terminated.
-/// Catch and handle any exception that should not stop the plugin within the task itself.</item>
+/// Catch and handle any exception that should not stop the plugin within the task itself. Only an
+/// <see cref="OperationCanceledException"/> thrown after the task's own cancellation token was cancelled is no error,
+/// it just ends that execution.</item>
 /// </list>
 /// </remarks>
 public interface IMoBroScheduler

@@ -16,6 +16,8 @@ public sealed class MoBroScheduler : IMoBroScheduler, IDisposable
 {
   private const string ActionKey = "action";
   private const string ErrorKey = "error";
+  private const string TokenKey = "token";
+  private const string RegistrationKey = "registration";
 
   private readonly Action<Exception> _errorHandler;
   private readonly SemaphoreSlim _schedulerLock = new(1, 1);
@@ -202,13 +204,27 @@ public sealed class MoBroScheduler : IMoBroScheduler, IDisposable
     var scheduler = _scheduler;
     if (scheduler is null) return;
 
-    var job = JobFromAction(action);
-    scheduler.ScheduleJob(job, trigger).GetAwaiter().GetResult();
-    cancellationToken.Register(() =>
+    var job = JobFromAction(action, cancellationToken);
+    // registered before scheduling, so the job can remove the registration once it won't run again
+    var registration = cancellationToken.Register(() =>
     {
       _logger.LogDebug("Removing cancelled job {Job}", job.Key);
       _ = scheduler.DeleteJob(job.Key);
     });
+    job.JobDataMap[RegistrationKey] = registration;
+
+    try
+    {
+      scheduler.ScheduleJob(job, trigger).GetAwaiter().GetResult();
+    }
+    catch
+    {
+      registration.Dispose();
+      throw;
+    }
+
+    // cancelled before the job existed, so the callback had nothing to delete
+    if (cancellationToken.IsCancellationRequested) scheduler.DeleteJob(job.Key).GetAwaiter().GetResult();
   }
 
   private static Func<Task> ToAsync(Action action)
@@ -221,12 +237,13 @@ public sealed class MoBroScheduler : IMoBroScheduler, IDisposable
     };
   }
 
-  private IJobDetail JobFromAction(Func<Task> action) => JobBuilder
+  private IJobDetail JobFromAction(Func<Task> action, CancellationToken cancellationToken) => JobBuilder
     .Create<ActionJob>()
     .UsingJobData(new JobDataMap
     {
       { ActionKey, action },
-      { ErrorKey, _errorHandler }
+      { ErrorKey, _errorHandler },
+      { TokenKey, cancellationToken }
     })
     .DisallowConcurrentExecution()
     .Build();
@@ -236,6 +253,7 @@ public sealed class MoBroScheduler : IMoBroScheduler, IDisposable
     public async Task Execute(IJobExecutionContext context)
     {
       var jobData = context.JobDetail.JobDataMap;
+      var token = jobData.TryGetValue(TokenKey, out var t) && t is CancellationToken ct ? ct : CancellationToken.None;
       try
       {
         if (GetObject<Func<Task>>(jobData, ActionKey) is { } action)
@@ -243,9 +261,22 @@ public sealed class MoBroScheduler : IMoBroScheduler, IDisposable
           await Task.Run(action);
         }
       }
+      // the task was stopped through its own token on purpose, which is not an error
+      catch (OperationCanceledException) when (token.IsCancellationRequested)
+      {
+      }
       catch (Exception e)
       {
         GetObject<Action<Exception>>(jobData, ErrorKey)?.Invoke(e);
+      }
+      finally
+      {
+        // the job won't run again, so nothing is left for the cancel callback to remove
+        if (context.NextFireTimeUtc is null &&
+            jobData.TryGetValue(RegistrationKey, out var r) && r is CancellationTokenRegistration registration)
+        {
+          registration.Unregister();
+        }
       }
     }
 

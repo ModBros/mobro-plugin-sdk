@@ -55,6 +55,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * A failing scheduled job of a locally run plugin kept being executed, while MoBro terminates the plugin. All scheduled
   jobs are now removed after the first failure
 * `MoBroScheduler.Pause` had no effect when called before the first task was scheduled
+* An `OperationCanceledException` thrown by a scheduled task after its own cancellation token was cancelled was
+  treated as a plugin error, removing all scheduled tasks
+* `MoBroScheduler` kept the cancellation callback of every finished one-off task until its token was cancelled
 * The `MoBroService` of a locally run plugin now handles sub categories and sub groups like MoBro: they are validated
   and registered as items of their own (so metrics and actions can be assigned to them), nesting deeper than 3 levels
   or an id used twice within a category or group is rejected, and unregistering a category or group also unregisters
