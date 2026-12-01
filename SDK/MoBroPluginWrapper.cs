@@ -2,10 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Reflection;
 using Ardalis.GuardClauses;
 using Microsoft.Extensions.Logging;
-using MoBro.Plugin.SDK.Exceptions;
 using MoBro.Plugin.SDK.Models;
 using MoBro.Plugin.SDK.Services;
 using Action = MoBro.Plugin.SDK.Models.Actions.Action;
@@ -140,48 +138,16 @@ public sealed class MoBroPluginWrapper : IDisposable
     _moBroService.Error(exception);
   }
 
-  private IMoBroPlugin CreateInstance()
-  {
-    if (_pluginType.GetConstructors().Length <= 0)
+  private IMoBroPlugin CreateInstance() => MoBroPluginActivator.CreateInstance(_pluginType,
+    new Dictionary<Type, Func<object>>
     {
-      throw new PluginException("Can not instantiate plugin due to missing constructor");
-    }
-
-    var paramInfos = _pluginType.GetConstructors()[0].GetParameters();
-    var constructorParams = new object[paramInfos.Length];
-
-    foreach (var parameterInfo in paramInfos)
-    {
-      constructorParams[parameterInfo.Position] = parameterInfo.ParameterType.FullName switch
-      {
-        "MoBro.Plugin.SDK.Services.IMoBroSettings" => new MoBroSettings(_settings),
-        "MoBro.Plugin.SDK.Services.IMoBroService" => _moBroService,
-        "MoBro.Plugin.SDK.Services.IMoBroScheduler" => _moBroScheduler.Value,
-        "MoBro.Plugin.SDK.Services.IMoBroPersistenceManager" => _moBroPersistenceManager.Value,
-        "MoBro.Plugin.SDK.Services.IMoBroFileManager" => _moBroFileManager.Value,
-        "Microsoft.Extensions.Logging.ILogger" => _logger,
-        _ => throw new PluginException("Unknown constructor parameter, can not instantiate plugin")
-      };
-    }
-
-    object? instance;
-    try
-    {
-      instance = Activator.CreateInstance(_pluginType, constructorParams);
-    }
-    catch (TargetInvocationException e)
-    {
-      if (e.InnerException == null) throw;
-      throw e.InnerException;
-    }
-
-    if (instance == null)
-    {
-      throw new PluginException("Failed to instantiate plugin");
-    }
-
-    return (IMoBroPlugin)instance;
-  }
+      [typeof(IMoBroSettings)] = () => new MoBroSettings(_settings),
+      [typeof(IMoBroService)] = () => _moBroService,
+      [typeof(IMoBroScheduler)] = () => _moBroScheduler.Value,
+      [typeof(IMoBroPersistenceManager)] = () => _moBroPersistenceManager.Value,
+      [typeof(IMoBroFileManager)] = () => _moBroFileManager.Value,
+      [typeof(ILogger)] = () => _logger,
+    });
 
   /// <summary>
   /// Shuts down and disposes the wrapped plugin along with the scheduler.

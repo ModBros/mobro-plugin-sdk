@@ -7,11 +7,12 @@ namespace MoBro.Plugin.SDK;
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Constructor injection.</b> The plugin is instantiated through its <i>first</i> public constructor. Each of its
-/// parameters must be one of the following services, which are then passed in:
+/// <b>Constructor injection.</b> The plugin must have exactly one public constructor, through which it is
+/// instantiated. Each of its parameters must be one of the following services, which are then passed in:
 /// <see cref="Services.IMoBroService"/>, <see cref="Services.IMoBroSettings"/>, <see cref="Services.IMoBroScheduler"/>,
 /// <see cref="Services.IMoBroPersistenceManager"/>, <see cref="Services.IMoBroFileManager"/> and
-/// <c>Microsoft.Extensions.Logging.ILogger</c>. A parameter of any other type makes the plugin fail to load.
+/// <c>Microsoft.Extensions.Logging.ILogger</c>. Several public constructors or a parameter of any other type make the
+/// plugin fail to load.
 /// </para>
 /// <para>
 /// <b>Lifecycle.</b> After the constructor, <see cref="Init"/> and then <see cref="InitAsync"/> are called. Before the

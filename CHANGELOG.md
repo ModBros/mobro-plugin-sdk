@@ -16,6 +16,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * `IMoBroFileManager.Delete`, and writing a file now creates missing sub-directories
 * `IMoBroScheduler` overloads for asynchronous tasks (`Func<Task>`), and overloads taking a `CancellationToken` to remove a single scheduled task
 * Both NuGet packages include the README, so it is shown on nuget.org
+* `MoBroPluginActivator`, which creates plugin instances by constructor injection. MoBro and the local
+  `MoBroPluginWrapper` both use it, so a plugin is instantiated by the same rules in both
 
 ### Changed
 
@@ -38,6 +40,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * The builders created invalid core type and category ids under some cultures (e.g. `ıcon` instead of `icon` on
   Turkish systems)
 * A failed `MoBroPluginWrapper.ApplySettings` left the wrapper holding the previous, already disposed plugin instance
+* A locally run plugin with several public constructors was created through one of them, while MoBro refuses to
+  load it. The error of an unsupported constructor parameter now names the parameter and its type
 * `MetricValueConverter` read integers above 2^53 back with a different value
 * A failed `IMoBroPersistenceManager.Put` of a new key left an entry pointing to a missing file in the index file
 * `IMoBroScheduler.Interval` accepted a zero interval, running the task in a busy loop, and `IMoBroScheduler.Cron` threw
