@@ -98,6 +98,24 @@ public class MoBroFileManagerTests : IDisposable
   }
 
   [Fact]
+  public void DeleteOutsideStorageIsRejectedTest()
+  {
+    var outside = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
+    File.WriteAllText(outside, "keep me");
+    try
+    {
+      Assert.Throws<PluginException>(() => _moBroFileManager.Delete(outside));
+      Assert.Throws<PluginException>(() =>
+        _moBroFileManager.Delete(Path.Combine("..", Path.GetFileName(outside))));
+      Assert.True(File.Exists(outside));
+    }
+    finally
+    {
+      File.Delete(outside);
+    }
+  }
+
+  [Fact]
   public void SiblingDirectoryWithSharedPrefixIsRejectedTest()
   {
     var fileName = Path.Combine("..", Path.GetFileName(_testDirectoryPath) + "-evil", "escaped.txt");

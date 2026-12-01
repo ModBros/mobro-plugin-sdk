@@ -189,6 +189,8 @@ public class MoBroSchedulerTests
 
     await Task.Delay(200);
     await cts.CancelAsync();
+    // an execution that already started may still finish
+    await Task.Delay(150);
     var countAfterCancel = Volatile.Read(ref cancelledCount);
     var asyncCountAfterCancel = Volatile.Read(ref asyncCancelledCount);
     var otherAfterCancel = Volatile.Read(ref otherCount);
@@ -267,6 +269,17 @@ public class MoBroSchedulerTests
   }
 
   [Fact]
+  public async Task Cron_CallsAction()
+  {
+    var called = new TaskCompletionSource();
+    using var scheduler = new MoBroScheduler(_logger.Object, e => called.TrySetException(e));
+
+    scheduler.Cron(() => called.TrySetResult(), "* * * * * ?", TimeZoneInfo.Local, TimeSpan.Zero);
+
+    await called.Task.WaitAsync(TimeSpan.FromSeconds(3));
+  }
+
+  [Fact]
   public void InvalidIntervalAndCronThrow()
   {
     using var scheduler = new MoBroScheduler(_logger.Object, e => Assert.Fail(e.Message));
@@ -321,6 +334,8 @@ public class MoBroSchedulerTests
     Assert.True(callCount > 1);
 
     scheduler.Pause();
+    // an execution that already started may still finish
+    await Task.Delay(150);
     var countAfterPause = callCount;
 
     await Task.Delay(500);
