@@ -44,6 +44,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and builders
 * The XML docs of `Category.SubCategories`, `Group.SubGroups`, `IMoBroService.Register`/`Unregister` and the
   `CategoryId`/`GroupId` of metrics and actions describe how MoBro handles sub categories and sub groups
+* The `MoBro.Plugin.SDK` package depends on Quartz 4 (was 3). A plugin referencing Quartz 3 itself has to move to
+  Quartz 4 as well
 
 ### Fixed
 

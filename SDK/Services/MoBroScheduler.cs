@@ -5,7 +5,6 @@ using System.Threading.Tasks;
 using Ardalis.GuardClauses;
 using Microsoft.Extensions.Logging;
 using Quartz;
-using Quartz.Impl;
 
 namespace MoBro.Plugin.SDK.Services;
 
@@ -22,6 +21,7 @@ public sealed class MoBroScheduler : IMoBroScheduler, IDisposable
   private readonly Action<Exception> _errorHandler;
   private readonly SemaphoreSlim _schedulerLock = new(1, 1);
   private readonly string _instanceName;
+  private StandaloneSchedulerFactory? _schedulerFactory;
   private IScheduler? _scheduler;
   private readonly ILogger _logger;
   private bool _disposed;
@@ -99,7 +99,7 @@ public sealed class MoBroScheduler : IMoBroScheduler, IDisposable
       .WithSimpleSchedule(scb => scb
         .WithInterval(interval)
         .RepeatForever()
-        .WithMisfireHandlingInstructionNowWithRemainingCount()
+        .WithMisfireInstruction(SimpleTriggerMisfireInstruction.NowWithRemainingCount)
       )
       .StartAt(DateTimeOffset.UtcNow + delay)
       .Build();
@@ -116,9 +116,13 @@ public sealed class MoBroScheduler : IMoBroScheduler, IDisposable
     Guard.Against.Null(action);
     Guard.Against.NullOrWhiteSpace(cron);
     Guard.Against.Null(timeZone);
-    if (!CronExpression.IsValidExpression(cron))
+    try
     {
-      throw new ArgumentException($"Invalid cron expression: {cron}", nameof(cron));
+      _ = new CronExpression(cron);
+    }
+    catch (FormatException e)
+    {
+      throw new ArgumentException($"Invalid cron expression: {cron}", nameof(cron), e);
     }
 
     _logger.LogDebug("Scheduling 'cron' job for {Cron} with a delay of {Delay}", cron, delay);
@@ -126,7 +130,7 @@ public sealed class MoBroScheduler : IMoBroScheduler, IDisposable
       .Create()
       .WithCronSchedule(cron, csb => csb
         .InTimeZone(timeZone)
-        .WithMisfireHandlingInstructionDoNothing()
+        .WithMisfireInstruction(CronTriggerMisfireInstruction.DoNothing)
       )
       .StartAt(DateTimeOffset.UtcNow + delay)
       .Build();
@@ -163,17 +167,17 @@ public sealed class MoBroScheduler : IMoBroScheduler, IDisposable
     await _schedulerLock.WaitAsync();
     try
     {
-      // a unique instance name is required, since the default one is shared process wide
-      _scheduler ??= await new StdSchedulerFactory(new NameValueCollection
-      {
-        ["quartz.scheduler.instanceName"] = _instanceName
-      }).GetScheduler();
+      if (_scheduler != null) return;
 
-      if (!_scheduler.IsStarted)
-      {
-        _logger.LogDebug("Starting scheduler");
-        await _scheduler.Start();
-      }
+      // each factory builds a scheduler of its own (Quartz 4), the unique name just tells the instances apart
+      _schedulerFactory = QuartzSchedulerBuilder.Create()
+        .UseProperties(new NameValueCollection { ["quartz.scheduler.instanceName"] = _instanceName })
+        .Build();
+      _scheduler = await _schedulerFactory.GetScheduler();
+
+      // only once: a paused (standby) scheduler is started again by Resume, not by scheduling a job
+      _logger.LogDebug("Starting scheduler");
+      await _scheduler.Start();
     }
     finally
     {
@@ -193,6 +197,9 @@ public sealed class MoBroScheduler : IMoBroScheduler, IDisposable
     _logger.LogDebug("Shutting down scheduler");
     _scheduler?.Shutdown(false).GetAwaiter().GetResult();
     _scheduler = null;
+    // the factory owns the container the scheduler was built from
+    _schedulerFactory?.Dispose();
+    _schedulerFactory = null;
     _schedulerLock.Dispose();
   }
 
@@ -250,7 +257,7 @@ public sealed class MoBroScheduler : IMoBroScheduler, IDisposable
 
   private class ActionJob : IJob
   {
-    public async Task Execute(IJobExecutionContext context)
+    public async ValueTask Execute(IJobExecutionContext context, CancellationToken cancellationToken)
     {
       var jobData = context.JobDetail.JobDataMap;
       var token = jobData.TryGetValue(TokenKey, out var t) && t is CancellationToken ct ? ct : CancellationToken.None;
