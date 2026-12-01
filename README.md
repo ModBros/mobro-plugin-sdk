@@ -16,6 +16,48 @@ on [developer.mobro.app](https://developer.mobro.app).
 Also, feel free to visit us on our [Discord](https://discord.com/invite/DSNX4ds) server for any questions or in case you
 run into any issues.
 
+## Quick start
+
+A plugin implements `IMoBroPlugin`. The services it needs are passed to its constructor:
+
+```csharp
+using MoBro.Plugin.SDK;
+using MoBro.Plugin.SDK.Builders;
+using MoBro.Plugin.SDK.Enums;
+using MoBro.Plugin.SDK.Services;
+
+public sealed class Plugin(IMoBroService service, IMoBroScheduler scheduler) : IMoBroPlugin
+{
+  public void Init()
+  {
+    service.Register(MoBroItem
+      .CreateMetric()
+      .WithId("random")
+      .WithLabel("Random number")
+      .OfType(CoreMetricType.Numeric)
+      .OfNoCategory()
+      .OfNoGroup()
+      .Build());
+
+    scheduler.Interval(
+      () => service.UpdateMetricValue("random", Random.Shared.Next(100)),
+      TimeSpan.FromSeconds(1),
+      TimeSpan.Zero);
+  }
+}
+```
+
+To run and test the plugin locally without MoBro, e.g. from a console project:
+
+```csharp
+using var plugin = MoBroPluginBuilder
+  .Create<Plugin>()
+  .WithSetting("some_setting", "value")
+  .Build();
+
+Console.ReadLine();
+```
+
 ## Packages
 
 This repository is split into two projects, resulting in two separate packages:
