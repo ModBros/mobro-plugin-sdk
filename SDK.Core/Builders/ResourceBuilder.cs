@@ -128,6 +128,7 @@ public sealed class ResourceBuilder :
     /// </summary>
     /// <param name="id">The id (must be unique within the scope of the plugin)</param>
     /// <returns>The next building stage</returns>
+    /// <exception cref="System.ArgumentNullException"><paramref name="id"/> is null.</exception>
     IAltStage WithId(string id);
   }
 
@@ -178,6 +179,7 @@ public sealed class ResourceBuilder :
     /// </summary>
     /// <param name="relativePath">The relative path</param>
     /// <returns>The building stage</returns>
+    /// <exception cref="System.ArgumentNullException"><paramref name="relativePath"/> is null.</exception>
     IImageStage FromRelativePath(string relativePath);
 
     /// <summary>
@@ -185,6 +187,7 @@ public sealed class ResourceBuilder :
     /// </summary>
     /// <param name="absolutePath">The absolute path</param>
     /// <returns>The building stage</returns>
+    /// <exception cref="System.ArgumentNullException"><paramref name="absolutePath"/> is null.</exception>
     IImageStage FromAbsolutePath(string absolutePath);
 
     /// <summary>

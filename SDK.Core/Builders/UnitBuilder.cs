@@ -84,6 +84,7 @@ public sealed class UnitBuilder :
     /// <param name="fromBaseFormula">The formula to derive the unit from the base unit</param>
     /// <param name="toBaseFormula">The formula to convert this unit back into the base unit</param>
     /// <returns>The next building stage</returns>
+    /// <exception cref="System.ArgumentNullException"><paramref name="fromBaseFormula"/> or <paramref name="toBaseFormula"/> is null.</exception>
     public ILabelStage WithConversionFormula(string fromBaseFormula, string toBaseFormula);
   }
 
@@ -98,6 +99,7 @@ public sealed class UnitBuilder :
     /// <param name="label">The label</param>
     /// <param name="description">The optional textual description</param>
     /// <returns>The next building stage</returns>
+    /// <exception cref="System.ArgumentNullException"><paramref name="label"/> is null.</exception>
     public IAbbreviationStage WithLabel(string label, string? description = null);
   }
 
@@ -111,6 +113,7 @@ public sealed class UnitBuilder :
     /// </summary>
     /// <param name="abbreviation">The abbreviation</param>
     /// <returns>The next building stage</returns>
+    /// <exception cref="System.ArgumentNullException"><paramref name="abbreviation"/> is null.</exception>
     public IBuildStage WithAbbreviation(string abbreviation);
   }
 

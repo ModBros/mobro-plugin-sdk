@@ -103,6 +103,7 @@ public sealed class TypeBuilder :
     /// </summary>
     /// <param name="id">The id (must be unique within the scope of the plugin)</param>
     /// <returns>The next building stage</returns>
+    /// <exception cref="System.ArgumentNullException"><paramref name="id"/> is null.</exception>
     public ILabelStage WithId(string id);
   }
 
@@ -117,6 +118,7 @@ public sealed class TypeBuilder :
     /// <param name="label">The label</param>
     /// <param name="description">The optional textual description</param>
     /// <returns>The next building stage</returns>
+    /// <exception cref="System.ArgumentNullException"><paramref name="label"/> is null.</exception>
     public ITypeStage WithLabel(string label, string? description = null);
   }
 
@@ -152,6 +154,7 @@ public sealed class TypeBuilder :
     /// </summary>
     /// <param name="builderFunction">The builder function for the <see cref="Unit"/></param>
     /// <returns>The next building stage</returns>
+    /// <exception cref="System.ArgumentNullException"><paramref name="builderFunction"/> is null.</exception>
     public IBuildStage WithBaseUnit(Func<UnitBuilder.ILabelStage, Unit> builderFunction);
 
     /// <summary>
@@ -161,6 +164,7 @@ public sealed class TypeBuilder :
     /// </summary>
     /// <param name="builderFunction">The builder function for the <see cref="Unit"/></param>
     /// <returns>The building stage</returns>
+    /// <exception cref="System.ArgumentNullException"><paramref name="builderFunction"/> is null.</exception>
     public IBuildStage WithDerivedUnit(Func<UnitBuilder.IDerivedUnitStage, Unit> builderFunction);
 
     /// <summary>

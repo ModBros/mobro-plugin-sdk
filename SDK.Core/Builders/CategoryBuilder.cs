@@ -82,6 +82,7 @@ public sealed class CategoryBuilder :
     /// </summary>
     /// <param name="id">The id (must be unique within the scope of the plugin)</param>
     /// <returns>The next building stage</returns>
+    /// <exception cref="System.ArgumentNullException"><paramref name="id"/> is null.</exception>
     ILabelStage WithId(string id);
   }
 
@@ -96,6 +97,7 @@ public sealed class CategoryBuilder :
     /// <param name="label">The label</param>
     /// <param name="description">The optional textual description</param>
     /// <returns>The next building stage</returns>
+    /// <exception cref="System.ArgumentNullException"><paramref name="label"/> is null.</exception>
     IBuildStage WithLabel(string label, string? description = null);
   }
 

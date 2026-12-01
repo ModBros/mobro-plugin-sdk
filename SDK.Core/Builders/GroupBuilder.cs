@@ -81,6 +81,7 @@ public sealed class GroupBuilder :
     /// </summary>
     /// <param name="id">The id (must be unique within the scope of the plugin(.)</param>
     /// <returns>The next building stage</returns>
+    /// <exception cref="System.ArgumentNullException"><paramref name="id"/> is null.</exception>
     ILabelStage WithId(string id);
   }
 
@@ -95,6 +96,7 @@ public sealed class GroupBuilder :
     /// <param name="label">The label</param>
     /// <param name="description">the optional textual description</param>
     /// <returns>The next building stage</returns>
+    /// <exception cref="System.ArgumentNullException"><paramref name="label"/> is null.</exception>
     IBuildStage WithLabel(string label, string? description = null);
   }
 

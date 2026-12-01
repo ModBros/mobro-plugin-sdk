@@ -237,6 +237,7 @@ public sealed class SettingsBuilder :
     /// </summary>
     /// <param name="name">The settings name</param>
     /// <returns>The next building stage</returns>
+    /// <exception cref="System.ArgumentNullException"><paramref name="name"/> is null.</exception>
     public ILabelStage WithName(string name);
   }
 
@@ -251,6 +252,7 @@ public sealed class SettingsBuilder :
     /// <param name="label">The label</param>
     /// <param name="description">The optional textual description</param>
     /// <returns>The next building stage</returns>
+    /// <exception cref="System.ArgumentNullException"><paramref name="label"/> is null.</exception>
     public IBuildStage WithLabel(string label, string? description = null);
   }
 
@@ -354,6 +356,7 @@ public sealed class SettingsBuilder :
     /// <param name="label">The label of the option</param>
     /// <param name="value">The value of the option</param>
     /// <returns>The building stage</returns>
+    /// <exception cref="System.ArgumentNullException"><paramref name="label"/> or <paramref name="value"/> is null.</exception>
     public ITypeSelectStage WithOption(string label, string value);
 
     /// <summary>

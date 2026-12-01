@@ -169,6 +169,7 @@ public sealed class MetricBuilder :
     /// </summary>
     /// <param name="id">The id (must be unique within the scope of the plugin)</param>
     /// <returns>The next building stage</returns>
+    /// <exception cref="System.ArgumentNullException"><paramref name="id"/> is null.</exception>
     public ILabelStage WithId(string id);
   }
 
@@ -183,6 +184,7 @@ public sealed class MetricBuilder :
     /// <param name="label">The label</param>
     /// <param name="description">The optional textual description</param>
     /// <returns>The next building stage</returns>
+    /// <exception cref="System.ArgumentNullException"><paramref name="label"/> is null.</exception>
     public ITypeStage WithLabel(string label, string? description = null);
   }
 
@@ -196,6 +198,7 @@ public sealed class MetricBuilder :
     /// </summary>
     /// <param name="typeId">The id of the <see cref="MetricType"/></param>
     /// <returns>The next building stage</returns>
+    /// <exception cref="System.ArgumentNullException"><paramref name="typeId"/> is null.</exception>
     public ICategoryStage OfType(string typeId);
 
     /// <summary>
@@ -214,10 +217,12 @@ public sealed class MetricBuilder :
 
     /// <summary>
     /// Sets the type of the <see cref="Metric"/> to a
-    /// <see cref="MetricType"/>
+    /// <see cref="MetricType"/>.
+    /// This only references the type by its id; the type itself must be registered separately (before the metric)
     /// </summary>
     /// <param name="type">The <see cref="MetricType"/></param>
     /// <returns>The next building stage</returns>
+    /// <exception cref="System.ArgumentNullException"><paramref name="type"/> is null.</exception>
     public ICategoryStage OfType(MetricType type);
   }
 
@@ -227,7 +232,8 @@ public sealed class MetricBuilder :
   public interface ICategoryStage
   {
     /// <summary>
-    /// Sets the <see cref="Category"/> this <see cref="Metric"/> belongs to
+    /// Sets the <see cref="Category"/> this <see cref="Metric"/> belongs to.
+    /// A null value is the same as calling <see cref="OfNoCategory()"/>
     /// </summary>
     /// <param name="categoryId">The id of the <see cref="Category"/></param>
     /// <returns>The next building stage</returns>
@@ -245,6 +251,7 @@ public sealed class MetricBuilder :
     /// </summary>
     /// <param name="category">The <see cref="Category"/></param>
     /// <returns>The next building stage</returns>
+    /// <exception cref="System.ArgumentNullException"><paramref name="category"/> is null.</exception>
     public IGroupStage OfCategory(Category category);
 
     /// <summary>

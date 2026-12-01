@@ -183,6 +183,7 @@ public sealed class ActionBuilder :
     /// </summary>
     /// <param name="id">The id (must be unique within the scope of the plugin)</param>
     /// <returns>The next building stage</returns>
+    /// <exception cref="System.ArgumentNullException"><paramref name="id"/> is null.</exception>
     public ILabelStage WithId(string id);
   }
 
@@ -197,6 +198,7 @@ public sealed class ActionBuilder :
     /// <param name="label">The label</param>
     /// <param name="description">The optional textual description</param>
     /// <returns>The next building stage</returns>
+    /// <exception cref="System.ArgumentNullException"><paramref name="label"/> is null.</exception>
     public ICategoryStage WithLabel(string label, string? description = null);
   }
 
@@ -206,7 +208,8 @@ public sealed class ActionBuilder :
   public interface ICategoryStage
   {
     /// <summary>
-    /// Sets the <see cref="Category"/> this <see cref="Models.Actions.Action"/> belongs to
+    /// Sets the <see cref="Category"/> this <see cref="Models.Actions.Action"/> belongs to.
+    /// A null value is the same as calling <see cref="OfNoCategory()"/>
     /// </summary>
     /// <param name="categoryId">The id of the <see cref="Category"/></param>
     /// <returns>The next building stage</returns>
@@ -224,6 +227,7 @@ public sealed class ActionBuilder :
     /// </summary>
     /// <param name="category">The <see cref="Category"/></param>
     /// <returns>The next building stage</returns>
+    /// <exception cref="System.ArgumentNullException"><paramref name="category"/> is null.</exception>
     public IGroupStage OfCategory(Category category);
 
     /// <summary>
@@ -253,6 +257,7 @@ public sealed class ActionBuilder :
     /// </summary>
     /// <param name="group">The <see cref="Group"/></param>
     /// <returns>The next building stage</returns>
+    /// <exception cref="System.ArgumentNullException"><paramref name="group"/> is null.</exception>
     public IMetricStage OfGroup(Group group);
 
     /// <summary>
@@ -282,6 +287,7 @@ public sealed class ActionBuilder :
     /// </summary>
     /// <param name="metric">The <see cref="Metric"/></param>
     /// <returns>The next building stage</returns>
+    /// <exception cref="System.ArgumentNullException"><paramref name="metric"/> is null.</exception>
     public IHandlerStage WithMetric(Metric metric);
 
     /// <summary>
@@ -301,6 +307,7 @@ public sealed class ActionBuilder :
     /// </summary>
     /// <param name="handler">The handler</param>
     /// <returns>The next building stage</returns>
+    /// <exception cref="System.ArgumentNullException"><paramref name="handler"/> is null.</exception>
     public IBuildStage WithHandler(Action<IMoBroSettings> handler);
 
     /// <summary>
@@ -308,6 +315,7 @@ public sealed class ActionBuilder :
     /// </summary>
     /// <param name="handler">The handler</param>
     /// <returns>The next building stage</returns>
+    /// <exception cref="System.ArgumentNullException"><paramref name="handler"/> is null.</exception>
     public IBuildStage WithAsyncHandler(Func<IMoBroSettings, Task> handler);
   }
 
@@ -321,6 +329,7 @@ public sealed class ActionBuilder :
     /// </summary>
     /// <param name="builderFunction">The builder function for the setting</param>
     /// <returns>The building stage</returns>
+    /// <exception cref="System.ArgumentNullException"><paramref name="builderFunction"/> is null.</exception>
     IBuildStage WithSetting(Func<SettingsBuilder.INameStage, SettingsFieldBase> builderFunction);
 
     /// <summary>
