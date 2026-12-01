@@ -275,7 +275,7 @@ public sealed class MoBroPersistenceManager : IMoBroPersistenceManager
     catch (Exception e)
     {
       _logger.LogError(e, "Failed to serialize data for key: {Key}", key);
-      var pe = new PluginException("Failed to serialize data" + key, e);
+      var pe = new PluginException($"Failed to serialize data for key: {key}", e);
       pe.Details.Add("key", key);
       throw pe;
     }

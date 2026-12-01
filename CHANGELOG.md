@@ -54,6 +54,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * Registering an item with a `null` label threw a `NullReferenceException` instead of a `MoBroItemValidationException`
 * `MetricBuilder.OfGroup(Group)` threw a `NullReferenceException` for a `null` group instead of an
   `ArgumentNullException`
+* The exception message of a failed `IMoBroPersistenceManager.Put` ran the key into the message text
 
 ## 1.2.0 - 2026-09-06
 
