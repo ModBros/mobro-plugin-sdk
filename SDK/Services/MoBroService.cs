@@ -158,7 +158,7 @@ public sealed class MoBroService : IMoBroService
   /// <inheritdoc />
   public void UpdateMetricValue(string id, object? value, DateTime timestamp)
   {
-    UpdateMetricValue(new MetricValue(Guard.Against.NullOrEmpty(id), Guard.Against.Null(timestamp), value));
+    UpdateMetricValue(new MetricValue(Guard.Against.NullOrEmpty(id), timestamp, value));
   }
 
   /// <inheritdoc />
