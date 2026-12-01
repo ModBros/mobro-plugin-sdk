@@ -22,6 +22,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+* **Breaking for own implementations:** `IMoBroScheduler`, `IMoBroPersistenceManager` and `IMoBroFileManager` have new
+  members without a default implementation. A class implementing one of them (e.g. a test fake) has to implement
+  them as well. A plugin built against this version that uses one of the new members requires a MoBro version that
+  ships `MoBro.Plugin.SDK.Core` 1.3.0 or later
+* **Local storage moved:** a locally run plugin stores its persisted data in the 'persistence' sub-directory of the
+  storage directory (default 'data'). Move the files of a previous version from 'data' to 'data/persistence' to keep
+  them
 * Text metric values that are JSON or XML are stored as no value, as MoBro sends them as no value
 * The JSON schemas of the plugin config use JSON Schema 2020-12 instead of draft-07
 * Expanded the API documentation: plugin lifecycle and constructor injection, registration and value update rules,
