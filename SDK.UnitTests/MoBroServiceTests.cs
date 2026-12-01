@@ -127,6 +127,27 @@ public class MoBroServiceTests
   }
 
   [Fact]
+  public void LocalTimestampSetThroughThePropertyIsConvertedToUtcTest()
+  {
+    var local = new DateTime(2024, 7, 1, 12, 0, 0, DateTimeKind.Local);
+
+    var initialized = new MetricValue { Id = "m1", Timestamp = local, Value = 1 }.Timestamp;
+    var copied = (new MetricValue("m1", 1) with { Timestamp = local }).Timestamp;
+
+    Assert.Equal(local.ToUniversalTime(), initialized);
+    Assert.Equal(DateTimeKind.Utc, initialized.Kind);
+    Assert.Equal(local.ToUniversalTime(), copied);
+  }
+
+  [Fact]
+  public void RegisterSkipsAnInvalidItemAndRegistersTheOthersTest()
+  {
+    _service.Register([CreateCategory("valid1"), CreateCategory("invalid id"), CreateCategory("valid2")]);
+
+    Assert.Equal(["valid1", "valid2"], _service.GetAll().Select(i => i.Id).Order());
+  }
+
+  [Fact]
   public void UpdateMetricValueTest()
   {
     RegisterMetric("m1");
@@ -147,9 +168,15 @@ public class MoBroServiceTests
   }
 
   [Fact]
-  public void UpdateMetricValueOfUnregisteredMetricThrowsTest()
+  public void UpdateMetricValueOfUnregisteredMetricIsIgnoredTest()
   {
-    Assert.Throws<MetricValueValidationException>(() => _service.UpdateMetricValue("unknown", 5));
+    _service.Register(CreateCategory("cat1"));
+
+    // like MoBro: no error, e.g. for a value still pushed after the metric was unregistered
+    _service.UpdateMetricValue("unknown", 5);
+    _service.UpdateMetricValue("cat1", 5);
+    _service.UpdateMetricValues([new MetricValue("unknown", "not even a valid value")]);
+
     Assert.Empty(_service.GetMetricValues());
   }
 
@@ -218,33 +245,32 @@ public class MoBroServiceTests
   }
 
   [Fact]
-  public void RegisterThrowsForSubCategoriesNestedDeeperThanThreeLevelsTest()
+  public void RegisterSkipsSubCategoriesNestedDeeperThanThreeLevelsTest()
   {
-    Assert.Throws<MoBroItemValidationException>(() =>
-      _service.Register(Tree("l1", Tree("l2", Tree("l3", Tree("l4"))))));
+    _service.Register(Tree("l1", Tree("l2", Tree("l3", Tree("l4")))));
 
     Assert.Empty(_service.GetAll());
   }
 
   [Fact]
-  public void RegisterThrowsForAnInvalidSubCategoryAndRegistersNothingOfTheTreeTest()
+  public void RegisterSkipsTheWholeTreeOfAnInvalidSubCategoryTest()
   {
     var root = Tree("root", Tree("valid"), new Category { Id = "invalid id", Label = "label" });
 
-    Assert.Throws<MoBroItemValidationException>(() => _service.Register(root));
+    _service.Register(root);
 
     Assert.Empty(_service.GetAll());
   }
 
   [Fact]
-  public void RegisterThrowsForAnIdUsedTwiceInTheTreeTest()
+  public void RegisterSkipsATreeUsingAnIdTwiceTest()
   {
-    Assert.Throws<MoBroItemValidationException>(() => _service.Register(Tree("root", Tree("dup"), Tree("dup"))));
+    _service.Register(Tree("root", Tree("dup"), Tree("dup")));
 
     // a cyclic object graph ends the same way
     var cyclic = Tree("cyclic");
     cyclic.SubCategories = [cyclic];
-    Assert.Throws<MoBroItemValidationException>(() => _service.Register(cyclic));
+    _service.Register(cyclic);
 
     Assert.Empty(_service.GetAll());
   }

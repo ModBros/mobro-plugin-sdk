@@ -219,9 +219,12 @@ public class MetricValueValidationTests
   }
 
   [Fact]
-  public void ValueForInvalidIdIsRejectedTest()
+  public void ValueForInvalidIdIsIgnoredTest()
   {
-    Assert.Throws<MetricValueValidationException>(() => _service.UpdateMetricValue("invalid id", 5));
+    // no metric can be registered with an invalid id, so like MoBro this is a value of an unregistered metric
+    _service.UpdateMetricValue("invalid id", 5);
+
+    Assert.Empty(_service.GetMetricValues());
   }
 
   [Fact]
@@ -266,25 +269,27 @@ public class MetricValueValidationTests
   }
 
   [Fact]
-  public void ValueOfUnregisteredMetricIsRejectedTest()
+  public void ValueOfUnregisteredMetricIsIgnoredTest()
   {
     RegisterMetric(CoreMetricType.Numeric);
     _service.UpdateMetricValue("m1", 42);
 
     _service.Unregister("m1");
+    _service.UpdateMetricValue("m1", 42);
 
-    Assert.Throws<MetricValueValidationException>(() => _service.UpdateMetricValue("m1", 42));
+    Assert.Null(_service.GetMetricValue("m1"));
   }
 
   [Fact]
-  public void ValueAfterClearedRegistrationIsRejectedTest()
+  public void ValueAfterClearedRegistrationIsIgnoredTest()
   {
     RegisterMetric(CoreMetricType.Numeric);
     _service.UpdateMetricValue("m1", 42);
 
     _service.ClearRegistration();
+    _service.UpdateMetricValue("m1", 42);
 
-    Assert.Throws<MetricValueValidationException>(() => _service.UpdateMetricValue("m1", 42));
+    Assert.Null(_service.GetMetricValue("m1"));
   }
 
   private void RegisterCustomType(MetricValueType valueType)

@@ -16,17 +16,13 @@ public interface IMoBroService
   /// <summary>
   /// Registers new items with the service.
   /// The items are registered one after the other, in the given order (see <see cref="Register(IMoBroItem)"/>).
-  /// If an item is invalid, the items before it remain registered.
+  /// An invalid item is skipped, the other items are registered.
   /// </summary>
   /// <param name="items">The items to register.</param>
   /// <remarks>
   /// A category or group is registered together with its sub categories or sub groups, each as an item of its own.
   /// </remarks>
   /// <exception cref="System.ArgumentNullException">The items are null.</exception>
-  /// <exception cref="MoBroItemValidationException">
-  /// One of the items or their sub categories / sub groups is invalid, nested deeper than 3 levels, or an id is used
-  /// more than once within a category or group
-  /// </exception>
   void Register(IEnumerable<IMoBroItem> items);
 
   /// <summary>
@@ -34,7 +30,11 @@ public interface IMoBroService
   /// </summary>
   /// <remarks>
   /// <list type="bullet">
-  /// <item>Registering an item with the id of an already registered item replaces that item.</item>
+  /// <item><b>An invalid item is not registered.</b> No exception is thrown: MoBro logs a warning naming the item and
+  /// the reason, and skips it. An item is invalid if it fails validation, references an item that is not registered,
+  /// or (for a category or group) has sub items nested deeper than 3 levels or uses an id more than once.</item>
+  /// <item>Registering an item with the id of an already registered item replaces that item. MoBro starts over with
+  /// the value and statistics of a replaced metric; registering an unchanged item again has no effect.</item>
   /// <item>Items an item references (e.g. the <see cref="MetricType"/>, category and group of a <see cref="Metric"/>,
   /// or the icon of a category) must be registered before it. Core types and core categories are always known.</item>
   /// <item>Labels and descriptions exceeding their maximum length are truncated instead of rejected.</item>
@@ -45,10 +45,6 @@ public interface IMoBroService
   /// </remarks>
   /// <param name="item">The item to register.</param>
   /// <exception cref="System.ArgumentNullException">The item is null.</exception>
-  /// <exception cref="MoBroItemValidationException">
-  /// The item or one of its sub categories / sub groups is invalid or references an item that is not registered, is
-  /// nested deeper than 3 levels, or an id is used more than once within the category or group
-  /// </exception>
   void Register(IMoBroItem item);
 
   /// <summary>
@@ -101,7 +97,8 @@ public interface IMoBroService
   /// <summary>
   /// Push a new value for one or more registered <see cref="Metric"/>s.
   /// The values are applied one after the other (see <see cref="UpdateMetricValue(in MetricValue)"/>).
-  /// If a value is invalid, the values before it remain applied.
+  /// If a value is invalid, the values before it remain applied. Values of metrics that are not registered are
+  /// ignored.
   /// </summary>
   /// <param name="values">The <see cref="MetricValue"/>s</param>
   /// <exception cref="System.ArgumentNullException">The collection is null.</exception>
@@ -112,14 +109,15 @@ public interface IMoBroService
   /// Push a new value for one registered <see cref="Metric"/>.
   /// The value must match the <see cref="MetricValueType"/> of the metric's <see cref="MetricType"/>.
   /// A text value (<see cref="MetricValueType.String"/>) that is JSON or XML is stored as no value.
+  /// A value of a metric that is not registered is ignored (e.g. a value still pushed after the metric was
+  /// unregistered).
   /// </summary>
   /// <param name="value">The <see cref="MetricValue"/></param>
-  /// <exception cref="MetricValueValidationException">The metric value is invalid, has no id or the metric is not
-  /// registered</exception>
+  /// <exception cref="MetricValueValidationException">The metric value is invalid or has no id</exception>
   void UpdateMetricValue(in MetricValue value);
 
   /// <summary>
-  /// Push a new value for a registered <see cref="Metric"/>.
+  /// Push a new value for a <see cref="Metric"/>.
   /// See <see cref="UpdateMetricValue(in MetricValue)"/>.
   /// </summary>
   /// <param name="id">The id of the metric</param>
@@ -129,8 +127,7 @@ public interface IMoBroService
   /// treated as UTC.</param>
   /// <exception cref="System.ArgumentNullException">The id is null.</exception>
   /// <exception cref="System.ArgumentException">The id is empty.</exception>
-  /// <exception cref="MetricValueValidationException">The metric value is invalid or the metric is not
-  /// registered</exception>
+  /// <exception cref="MetricValueValidationException">The metric value is invalid</exception>
   void UpdateMetricValue(string id, object? value, DateTime timestamp);
 
   /// <summary>
@@ -141,8 +138,7 @@ public interface IMoBroService
   /// <param name="value">The new value of the metric</param>
   /// <exception cref="System.ArgumentNullException">The id is null.</exception>
   /// <exception cref="System.ArgumentException">The id is empty.</exception>
-  /// <exception cref="MetricValueValidationException">The metric value is invalid or the metric is not
-  /// registered</exception>
+  /// <exception cref="MetricValueValidationException">The metric value is invalid</exception>
   void UpdateMetricValue(string id, object? value);
 
   /// <summary>

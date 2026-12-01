@@ -20,7 +20,7 @@ public readonly record struct MetricValue
   public MetricValue(string id, DateTime timestamp, object? value)
   {
     Id = id ?? throw new ArgumentNullException(nameof(id));
-    Timestamp = timestamp.Kind == DateTimeKind.Local ? timestamp.ToUniversalTime() : timestamp;
+    Timestamp = timestamp;
     Value = value;
   }
 
@@ -58,10 +58,17 @@ public readonly record struct MetricValue
   public string Id { get; init; }
 
   /// <summary>
-  /// The date and time the value was recorded or measured at in UTC
+  /// The date and time the value was recorded or measured at in UTC. A local time
+  /// (<see cref="DateTimeKind.Local"/>, e.g. <see cref="DateTime.Now"/>) is converted to UTC when set, any other time
+  /// is treated as UTC.
   /// </summary>
   [Required]
-  public DateTime Timestamp { get; init; } = DateTime.UtcNow;
+  public DateTime Timestamp
+  {
+    get;
+    // in the setter, so an object initializer or 'with' converts as well, not only the constructors
+    init => field = value.Kind == DateTimeKind.Local ? value.ToUniversalTime() : value;
+  } = DateTime.UtcNow;
 
   /// <summary>
   /// The actual value

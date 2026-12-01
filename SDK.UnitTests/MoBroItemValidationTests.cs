@@ -2,6 +2,8 @@ using Microsoft.Extensions.Logging;
 using MoBro.Plugin.SDK.Builders;
 using MoBro.Plugin.SDK.Enums;
 using MoBro.Plugin.SDK.Exceptions;
+using MoBro.Plugin.SDK.Extensions;
+using MoBro.Plugin.SDK.Models;
 using MoBro.Plugin.SDK.Models.Metrics;
 using MoBro.Plugin.SDK.Services;
 using Moq;
@@ -10,15 +12,17 @@ using Action = MoBro.Plugin.SDK.Models.Actions.Action;
 namespace MoBro.SDK.UnitTests;
 
 /// <summary>
-/// Tests the item validation performed on registration.
+/// Tests the item validation performed on registration. Like MoBro, an invalid item is logged and skipped instead of
+/// failing the registration.
 /// </summary>
 public class MoBroItemValidationTests
 {
+  private readonly Mock<ILogger> _logger = new();
   private readonly MoBroService _service;
 
   public MoBroItemValidationTests()
   {
-    _service = new MoBroService(new Mock<ILogger>().Object);
+    _service = new MoBroService(_logger.Object);
   }
 
   [Fact]
@@ -26,7 +30,7 @@ public class MoBroItemValidationTests
   {
     var category = new MoBro.Plugin.SDK.Models.Categories.Category { Id = "c1", Label = null! };
 
-    Assert.Throws<MoBroItemValidationException>(() => _service.Register(category));
+    AssertSkipped(category);
   }
 
   [Fact]
@@ -34,7 +38,7 @@ public class MoBroItemValidationTests
   {
     var category = new MoBro.Plugin.SDK.Models.Categories.Category { Id = null!, Label = "label" };
 
-    Assert.Throws<MoBroItemValidationException>(() => _service.Register(category));
+    AssertSkipped(category);
   }
 
   [Theory]
@@ -45,7 +49,7 @@ public class MoBroItemValidationTests
   {
     var category = MoBroItem.CreateCategory().WithId(id).WithLabel("label").Build();
 
-    Assert.Throws<MoBroItemValidationException>(() => _service.Register(category));
+    AssertSkipped(category);
   }
 
   [Theory]
@@ -64,7 +68,7 @@ public class MoBroItemValidationTests
   {
     var category = MoBroItem.CreateCategory().WithId("cpu").WithLabel("label").Build();
 
-    Assert.Throws<MoBroItemValidationException>(() => _service.Register(category));
+    AssertSkipped(category);
   }
 
   [Fact]
@@ -76,7 +80,7 @@ public class MoBroItemValidationTests
       .OfValueType(MetricValueType.Numeric)
       .Build();
 
-    Assert.Throws<MoBroItemValidationException>(() => _service.Register(type));
+    AssertSkipped(type);
   }
 
   [Fact]
@@ -97,7 +101,7 @@ public class MoBroItemValidationTests
     };
 
     _service.Register(TypeWithUnits("fits", 3));
-    Assert.Throws<MoBroItemValidationException>(() => _service.Register(TypeWithUnits("too_many", 33)));
+    AssertSkipped(TypeWithUnits("too_many", 33));
   }
 
   [Fact]
@@ -109,7 +113,7 @@ public class MoBroItemValidationTests
       .OfValueType(MetricValueType.Currency)
       .Build();
 
-    Assert.Throws<MoBroItemValidationException>(() => _service.Register(type));
+    AssertSkipped(type);
   }
 
   [Fact]
@@ -126,7 +130,7 @@ public class MoBroItemValidationTests
       .AsDynamicValue()
       .Build();
 
-    Assert.Throws<MoBroItemValidationException>(() => _service.Register(metric));
+    AssertSkipped(metric);
   }
 
   [Fact]
@@ -141,7 +145,7 @@ public class MoBroItemValidationTests
       .AsDynamicValue()
       .Build();
 
-    Assert.Throws<MoBroItemValidationException>(() => _service.Register(metric));
+    AssertSkipped(metric);
   }
 
   [Fact]
@@ -156,7 +160,7 @@ public class MoBroItemValidationTests
       .AsDynamicValue()
       .Build();
 
-    Assert.Throws<MoBroItemValidationException>(() => _service.Register(metric));
+    AssertSkipped(metric);
   }
 
   [Fact]
@@ -188,7 +192,7 @@ public class MoBroItemValidationTests
       Handler = null!
     };
 
-    Assert.Throws<MoBroItemValidationException>(() => _service.Register(action));
+    AssertSkipped(action);
   }
 
   [Fact]
@@ -203,7 +207,7 @@ public class MoBroItemValidationTests
       .WithHandler(_ => { })
       .Build();
 
-    Assert.Throws<MoBroItemValidationException>(() => _service.Register(action));
+    AssertSkipped(action);
   }
 
   [Fact]
@@ -263,7 +267,7 @@ public class MoBroItemValidationTests
         .Build())
       .Build();
 
-    Assert.Throws<MoBroItemValidationException>(() => _service.Register(type));
+    AssertSkipped(type);
   }
 
   [Fact]
@@ -275,7 +279,7 @@ public class MoBroItemValidationTests
       .WithIcon("unregistered")
       .Build();
 
-    Assert.Throws<MoBroItemValidationException>(() => _service.Register(category));
+    AssertSkipped(category);
   }
 
   [Fact]
@@ -289,10 +293,20 @@ public class MoBroItemValidationTests
       Icon = new string('a', 300)
     };
 
-    var exception = Assert.Throws<MoBroItemValidationException>(() => _service.Register(type));
+    AssertSkipped(type);
+    var exception = Assert.Throws<MoBroItemValidationException>(() => type.Validate(_service));
 
     Assert.Equal("custom.type", exception.Details["itemId"]);
     Assert.Equal(nameof(MetricType.Icon), exception.Details["field"]);
     Assert.Contains("Icon", exception.Message);
+  }
+
+  private void AssertSkipped(IMoBroItem item)
+  {
+    _service.Register(item);
+
+    Assert.DoesNotContain(_service.GetAll(), i => ReferenceEquals(i, item));
+    _logger.Verify(l => l.Log(LogLevel.Warning, It.IsAny<EventId>(), It.IsAny<It.IsAnyType>(), It.IsAny<Exception?>(),
+      It.IsAny<Func<It.IsAnyType, Exception?, string>>()), Times.Once);
   }
 }

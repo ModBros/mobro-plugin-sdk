@@ -29,8 +29,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * **Local storage moved:** a locally run plugin stores its persisted data in the 'persistence' sub-directory of the
   storage directory (default 'data'). Move the files of a previous version from 'data' to 'data/persistence' to keep
   them
-* A `MetricValue` timestamp given as a local `DateTime` (e.g. `DateTime.Now`) is converted to UTC. It was stored as is
-  and so treated as UTC, shifting it by the UTC offset
+* **Like MoBro, invalid items and values of unregistered metrics no longer throw:** `IMoBroService.Register` logs a
+  warning and skips an invalid item (a category or group with its whole tree) instead of throwing a
+  `MoBroItemValidationException`, and a value of a metric that is not registered is ignored instead of throwing a
+  `MetricValueValidationException`. A locally run plugin failed where MoBro carried on. An invalid value of a
+  registered metric still throws
+* A `MetricValue` timestamp given as a local `DateTime` (e.g. `DateTime.Now`) is converted to UTC, also when set
+  through the `Timestamp` property (object initializer or `with`). It was stored as is and so treated as UTC, shifting
+  it by the UTC offset
 * Text metric values that are JSON or XML are stored as no value, as MoBro sends them as no value
 * The JSON schemas of the plugin config use JSON Schema 2020-12 instead of draft-07
 * Expanded the API documentation: plugin lifecycle and constructor injection, registration and value update rules,
@@ -68,9 +74,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   treated as a plugin error, removing all scheduled tasks
 * `MoBroScheduler` kept the cancellation callback of every finished one-off task until its token was cancelled
 * The `MoBroService` of a locally run plugin now handles sub categories and sub groups like MoBro: they are validated
-  and registered as items of their own (so metrics and actions can be assigned to them), nesting deeper than 3 levels
-  or an id used twice within a category or group is rejected, and unregistering a category or group also unregisters
-  its sub items
+  and registered as items of their own (so metrics and actions can be assigned to them), a category or group nesting
+  deeper than 3 levels or using an id twice is skipped, and unregistering a category or group also unregisters its
+  sub items
 * A `Custom` metric value containing `NaN` or infinity threw an `ArgumentException` instead of a
   `MetricValueValidationException`
 * `MoBroPluginWrapper.InvokeAction` silently ignored an unknown action id, so a test with a mistyped id passed. It now
@@ -78,8 +84,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * A `MoBroPluginWrapper.ApplySettings` whose previous plugin instance threw in `Shutdown` kept that instance, so every
   later `ApplySettings` failed on it again. The instance is now disposed and its items unregistered either way
 * `MoBroPluginBuilder.WithStorageDirectory` accepted a `null` or empty path, storing the data in the current directory
-* Registering an item with a `null` id threw an `ArgumentNullException` instead of a `MoBroItemValidationException`
-* Registering an item with a `null` label threw a `NullReferenceException` instead of a `MoBroItemValidationException`
+* Registering an item with a `null` id or label threw an `ArgumentNullException` or `NullReferenceException` instead of
+  being skipped as invalid
 * `MetricBuilder.OfGroup(Group)` threw a `NullReferenceException` for a `null` group instead of an
   `ArgumentNullException`
 * The exception message of a failed `IMoBroPersistenceManager.Put` ran the key into the message text

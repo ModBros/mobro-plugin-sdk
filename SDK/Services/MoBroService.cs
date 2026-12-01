@@ -60,16 +60,26 @@ public sealed class MoBroService : IMoBroService
   {
     Guard.Against.Null(item);
 
-    // like MoBro, the sub-categories and sub-groups are registered as items of their own
-    var items = item switch
+    List<(IMoBroItem Item, string? Parent)> items;
+    try
     {
-      Category category => Flatten(category, c => c.SubCategories),
-      Group group => Flatten(group, g => g.SubGroups),
-      _ => [(item, null)]
-    };
+      // like MoBro, the sub-categories and sub-groups are registered as items of their own
+      items = item switch
+      {
+        Category category => Flatten(category, c => c.SubCategories),
+        Group group => Flatten(group, g => g.SubGroups),
+        _ => [(item, null)]
+      };
 
-    // the whole tree is validated first, so an invalid sub-item registers nothing of it
-    foreach (var (i, _) in items) i.TruncateLabels().Validate(this);
+      // the whole tree is validated first, so an invalid sub-item registers nothing of it
+      foreach (var (i, _) in items) i.TruncateLabels().Validate(this);
+    }
+    catch (MoBroItemValidationException e)
+    {
+      // like MoBro, an invalid item is logged and skipped instead of failing the plugin
+      _logger.LogWarning("Skipping registration of invalid item '{ItemId}': {Reason}", item.Id, e.Message);
+      return;
+    }
 
     foreach (var (i, parent) in items)
     {
@@ -167,6 +177,13 @@ public sealed class MoBroService : IMoBroService
     if (value.Id is null)
     {
       throw new MetricValueValidationException("Metric value has no id (was it created with 'default'?)");
+    }
+
+    // like MoBro, e.g. a value still pushed after the metric was unregistered
+    if (!_items.TryGetValue(value.Id, out var item) || item is not Metric)
+    {
+      _logger.LogDebug("Ignoring value of metric {MetricId}, which is not registered", value.Id);
+      return;
     }
 
     var valueType = GetMetricValueType(value.Id);
