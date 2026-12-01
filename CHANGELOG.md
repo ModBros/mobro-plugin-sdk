@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * `IMoBroPersistenceManager.TryGet` to tell a missing key apart from stored default data
 * `IMoBroFileManager.Delete`, and writing a file now creates missing sub-directories
 * `IMoBroScheduler` overloads for asynchronous tasks (`Func<Task>`), and overloads taking a `CancellationToken` to remove a single scheduled task
+* Both NuGet packages include the README, so it is shown on nuget.org
 
 ### Changed
 

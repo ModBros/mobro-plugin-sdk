@@ -20,6 +20,7 @@
         <AssemblyName>MoBro.Plugin.SDK</AssemblyName>
         <InvariantGlobalization>true</InvariantGlobalization>
         <PackageIcon>mobro.png</PackageIcon>
+        <PackageReadmeFile>README.md</PackageReadmeFile>
         <PackageProjectUrl>https://developer.mobro.app/plugins/intro</PackageProjectUrl>
         <RepositoryUrl>https://github.com/ModBros/mobro-plugin-sdk</RepositoryUrl>
         <PackageLicenseExpression>MIT</PackageLicenseExpression>
@@ -44,6 +45,10 @@
 
     <ItemGroup>
         <None Include="..\mobro.png">
+            <Pack>True</Pack>
+            <PackagePath></PackagePath>
+        </None>
+        <None Include="..\README.md">
             <Pack>True</Pack>
             <PackagePath></PackagePath>
         </None>
