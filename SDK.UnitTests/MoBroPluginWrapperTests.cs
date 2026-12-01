@@ -46,6 +46,23 @@ public class MoBroPluginWrapperTests : IDisposable
   }
 
   [Fact]
+  public void InjectsTypedLoggerWritingToTheWrapperLoggerTest()
+  {
+    _logger.Setup(l => l.IsEnabled(LogLevel.Warning)).Returns(true);
+    using var wrapper = Build<TypedLoggerPlugin>();
+
+    var plugin = Assert.IsType<TypedLoggerPlugin>(wrapper.GetPlugin());
+    Assert.True(plugin.Logger.IsEnabled(LogLevel.Warning));
+    _logger.Verify(l => l.IsEnabled(LogLevel.Warning));
+  }
+
+  [Fact]
+  public void TypedLoggerOfAnotherTypeThrowsTest()
+  {
+    Assert.Throws<PluginException>(() => Build<OtherTypedLoggerPlugin>());
+  }
+
+  [Fact]
   public void UnknownConstructorParameterThrowsTest()
   {
     Assert.Throws<PluginException>(() => Build<InvalidConstructorPlugin>());
@@ -310,6 +327,16 @@ public class MoBroPluginWrapperTests : IDisposable
     public IMoBroScheduler Scheduler { get; } = scheduler;
     public IMoBroPersistenceManager PersistenceManager { get; } = persistenceManager;
     public IMoBroFileManager FileManager { get; } = fileManager;
+    public ILogger Logger { get; } = logger;
+  }
+
+  private sealed class TypedLoggerPlugin(ILogger<TypedLoggerPlugin> logger) : IMoBroPlugin
+  {
+    public ILogger<TypedLoggerPlugin> Logger { get; } = logger;
+  }
+
+  private sealed class OtherTypedLoggerPlugin(ILogger<TypedLoggerPlugin> logger) : IMoBroPlugin
+  {
     public ILogger Logger { get; } = logger;
   }
 

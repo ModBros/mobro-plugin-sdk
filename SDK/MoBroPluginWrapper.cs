@@ -147,7 +147,20 @@ public sealed class MoBroPluginWrapper : IDisposable
       [typeof(IMoBroPersistenceManager)] = () => _moBroPersistenceManager.Value,
       [typeof(IMoBroFileManager)] = () => _moBroFileManager.Value,
       [typeof(ILogger)] = () => _logger,
+      [typeof(ILogger<>).MakeGenericType(_pluginType)] = () =>
+        Activator.CreateInstance(typeof(PluginLogger<>).MakeGenericType(_pluginType), _logger)!,
     });
+
+  // the wrapper only gets a plain ILogger (see MoBroPluginBuilder.WithLogger), so ILogger<TPlugin> wraps it
+  private sealed class PluginLogger<T>(ILogger logger) : ILogger<T>
+  {
+    public IDisposable? BeginScope<TState>(TState state) where TState : notnull => logger.BeginScope(state);
+
+    public bool IsEnabled(LogLevel logLevel) => logger.IsEnabled(logLevel);
+
+    public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception,
+      Func<TState, Exception?, string> formatter) => logger.Log(logLevel, eventId, state, exception, formatter);
+  }
 
   /// <summary>
   /// Shuts down and disposes the wrapped plugin along with the scheduler.

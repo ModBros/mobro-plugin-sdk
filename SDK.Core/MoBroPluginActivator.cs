@@ -70,7 +70,7 @@ public static class MoBroPluginActivator
     {
       throw new PluginException(
         $"Constructor parameter '{unsupported.Name}' of plugin '{pluginType}' has the unsupported type " +
-        $"'{unsupported.ParameterType}'. Supported types: {string.Join(", ", services.Keys.Select(t => t.FullName))}");
+        $"'{unsupported.ParameterType}'. Supported types: {string.Join(", ", services.Keys)}");
     }
 
     return constructors[0];

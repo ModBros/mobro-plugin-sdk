@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * Both NuGet packages include the README, so it is shown on nuget.org
 * `MoBroPluginActivator`, which creates plugin instances by constructor injection. MoBro and the local
   `MoBroPluginWrapper` both use it, so a plugin is instantiated by the same rules in both
+* A plugin's constructor can take an `ILogger<T>` with the plugin's own type as `T`
 
 ### Changed
 
