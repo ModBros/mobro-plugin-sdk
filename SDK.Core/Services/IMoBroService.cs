@@ -124,8 +124,9 @@ public interface IMoBroService
   /// </summary>
   /// <param name="id">The id of the metric</param>
   /// <param name="value">The new value of the metric</param>
-  /// <param name="timestamp">The date and time the value was recorded or measured at (in UTC). The timestamp is
-  /// stored as is and not converted, so a local time is treated as UTC.</param>
+  /// <param name="timestamp">The date and time the value was recorded or measured at. A local time
+  /// (<see cref="DateTimeKind.Local"/>, e.g. <see cref="DateTime.Now"/>) is converted to UTC, any other time is
+  /// treated as UTC.</param>
   /// <exception cref="System.ArgumentNullException">The id is null.</exception>
   /// <exception cref="System.ArgumentException">The id is empty.</exception>
   /// <exception cref="MetricValueValidationException">The metric value is invalid or the metric is not

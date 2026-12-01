@@ -57,7 +57,8 @@ internal static class MoBroItemExtensions
     /// <exception cref="MoBroItemValidationException">In case the item is invalid</exception>
     internal IMoBroItem Validate(IMoBroService mobroService)
     {
-      if (!IdValidationRegex.IsMatch(item.Id))
+      // null despite being required (e.g. 'null!')
+      if (item.Id is null || !IdValidationRegex.IsMatch(item.Id))
       {
         throw new MoBroItemValidationException($"Invalid id '{item.Id}' for MoBroItem");
       }
@@ -278,7 +279,7 @@ internal static class MoBroItemExtensions
     if (string.IsNullOrWhiteSpace(metric.CategoryId) || !IdValidationRegex.IsMatch(metric.CategoryId))
     {
       throw new MoBroItemValidationException(metric.Id, nameof(metric.CategoryId),
-        $"Metric '{metric.Id}' references not invalid category id '{metric.CategoryId}'");
+        $"Metric '{metric.Id}' references invalid category id '{metric.CategoryId}'");
     }
 
     if (!itemRegister.TryGet<Category>(metric.CategoryId, out _) &&
@@ -314,7 +315,7 @@ internal static class MoBroItemExtensions
     if (string.IsNullOrWhiteSpace(action.CategoryId) || !IdValidationRegex.IsMatch(action.CategoryId))
     {
       throw new MoBroItemValidationException(action.Id, nameof(action.CategoryId),
-        $"Action '{action.Id}' references not invalid category id '{action.CategoryId}'");
+        $"Action '{action.Id}' references invalid category id '{action.CategoryId}'");
     }
 
     if (!itemRegister.TryGet<Category>(action.CategoryId, out _) &&

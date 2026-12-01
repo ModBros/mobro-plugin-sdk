@@ -192,6 +192,27 @@ public class MoBroPluginWrapperTests : IDisposable
   }
 
   [Fact]
+  public void FailingShutdownDoesNotBlockLaterApplySettingsTest()
+  {
+    var wrapper = Build<FailingShutdownPlugin>();
+    var first = Assert.IsType<FailingShutdownPlugin>(wrapper.GetPlugin());
+
+    Assert.Throws<InvalidOperationException>(() => wrapper.ApplySettings(new Dictionary<string, string>()));
+    Assert.True(first.Disposed);
+    Assert.Empty(wrapper.GetRegisteredItems());
+
+    wrapper.ApplySettings(new Dictionary<string, string>());
+    Assert.NotSame(first, wrapper.GetPlugin());
+  }
+
+  [Fact]
+  public void StorageDirectoryMustBeSetTest()
+  {
+    Assert.Throws<ArgumentNullException>(() => MoBroPluginBuilder.Create<FailingShutdownPlugin>().WithStorageDirectory(null!));
+    Assert.Throws<ArgumentException>(() => MoBroPluginBuilder.Create<FailingShutdownPlugin>().WithStorageDirectory(" "));
+  }
+
+  [Fact]
   public async Task FailingScheduledJobStopsAllJobsTest()
   {
     using var wrapper = Build<InjectionPlugin>();
@@ -296,6 +317,17 @@ public class MoBroPluginWrapperTests : IDisposable
       InitializedAsync = true;
       return Task.CompletedTask;
     }
+  }
+
+  private sealed class FailingShutdownPlugin(IMoBroService service) : IMoBroPlugin, IDisposable
+  {
+    public bool Disposed { get; private set; }
+
+    public void Init() => service.Register(MoBroItem.CreateCategory().WithId("c1").WithLabel("label").Build());
+
+    public void Shutdown() => throw new InvalidOperationException("shutdown failed");
+
+    public void Dispose() => Disposed = true;
   }
 
   private sealed class FailOnSettingPlugin : IMoBroPlugin, IDisposable

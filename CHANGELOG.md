@@ -29,6 +29,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * **Local storage moved:** a locally run plugin stores its persisted data in the 'persistence' sub-directory of the
   storage directory (default 'data'). Move the files of a previous version from 'data' to 'data/persistence' to keep
   them
+* A `MetricValue` timestamp given as a local `DateTime` (e.g. `DateTime.Now`) is converted to UTC. It was stored as is
+  and so treated as UTC, shifting it by the UTC offset
 * Text metric values that are JSON or XML are stored as no value, as MoBro sends them as no value
 * The JSON schemas of the plugin config use JSON Schema 2020-12 instead of draft-07
 * Expanded the API documentation: plugin lifecycle and constructor injection, registration and value update rules,
@@ -73,6 +75,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `MetricValueValidationException`
 * `MoBroPluginWrapper.InvokeAction` silently ignored an unknown action id, so a test with a mistyped id passed. It now
   throws an `ArgumentException`
+* A `MoBroPluginWrapper.ApplySettings` whose previous plugin instance threw in `Shutdown` kept that instance, so every
+  later `ApplySettings` failed on it again. The instance is now disposed and its items unregistered either way
+* `MoBroPluginBuilder.WithStorageDirectory` accepted a `null` or empty path, storing the data in the current directory
+* Registering an item with a `null` id threw an `ArgumentNullException` instead of a `MoBroItemValidationException`
 * Registering an item with a `null` label threw a `NullReferenceException` instead of a `MoBroItemValidationException`
 * `MetricBuilder.OfGroup(Group)` threw a `NullReferenceException` for a `null` group instead of an
   `ArgumentNullException`

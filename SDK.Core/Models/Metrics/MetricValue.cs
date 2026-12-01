@@ -13,14 +13,14 @@ public readonly record struct MetricValue
   /// Creates a new metric value
   /// </summary>
   /// <param name="id">The id of the metric this value belongs to</param>
-  /// <param name="timestamp">The date and time the value was recorded or measured at in UTC. The timestamp is
-  /// stored as is and not converted, so a local time is treated as UTC. Use the <see cref="DateTimeOffset"/> overload
-  /// for local times.</param>
+  /// <param name="timestamp">The date and time the value was recorded or measured at. A local time
+  /// (<see cref="DateTimeKind.Local"/>, e.g. <see cref="DateTime.Now"/>) is converted to UTC, any other time is
+  /// treated as UTC.</param>
   /// <param name="value">The new value of the metric</param>
   public MetricValue(string id, DateTime timestamp, object? value)
   {
     Id = id ?? throw new ArgumentNullException(nameof(id));
-    Timestamp = timestamp;
+    Timestamp = timestamp.Kind == DateTimeKind.Local ? timestamp.ToUniversalTime() : timestamp;
     Value = value;
   }
 

@@ -116,11 +116,19 @@ public sealed class MoBroPluginWrapper : IDisposable
         _moBroScheduler.Value.Clear();
         _moBroScheduler.Value.Resume();
       }
-      _plugin.Shutdown();
-      _plugin.ShutdownAsync().GetAwaiter().GetResult();
-      (_plugin as IDisposable)?.Dispose();
+      var plugin = _plugin;
       _plugin = null;
-      _moBroService.ClearRegistration();
+      try
+      {
+        plugin.Shutdown();
+        plugin.ShutdownAsync().GetAwaiter().GetResult();
+      }
+      finally
+      {
+        // a failing shutdown must not leave the old instance behind, or every later ApplySettings fails on it again
+        (plugin as IDisposable)?.Dispose();
+        _moBroService.ClearRegistration();
+      }
     }
 
     _logger.LogInformation("Creating new plugin instance");

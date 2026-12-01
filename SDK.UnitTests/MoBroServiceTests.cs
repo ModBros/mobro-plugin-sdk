@@ -115,6 +115,18 @@ public class MoBroServiceTests
   }
 
   [Fact]
+  public void LocalTimestampIsConvertedToUtcTest()
+  {
+    var local = new DateTime(2024, 7, 1, 12, 0, 0, DateTimeKind.Local);
+    var unspecified = new DateTime(2024, 7, 1, 12, 0, 0, DateTimeKind.Unspecified);
+
+    var converted = new MetricValue("m1", local, 1).Timestamp;
+    Assert.Equal(local.ToUniversalTime(), converted);
+    Assert.Equal(DateTimeKind.Utc, converted.Kind);
+    Assert.Equal(unspecified, new MetricValue("m1", unspecified, 1).Timestamp);
+  }
+
+  [Fact]
   public void UpdateMetricValueTest()
   {
     RegisterMetric("m1");

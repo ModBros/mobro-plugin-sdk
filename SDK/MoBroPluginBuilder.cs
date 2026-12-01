@@ -97,9 +97,11 @@ public sealed class MoBroPluginBuilder
   /// </summary>
   /// <param name="path">The path to the directory</param>
   /// <returns>The builder</returns>
+  /// <exception cref="ArgumentNullException">The path is null.</exception>
+  /// <exception cref="ArgumentException">The path is empty or whitespace.</exception>
   public MoBroPluginBuilder WithStorageDirectory(string path)
   {
-    _storageDir = path;
+    _storageDir = Guard.Against.NullOrWhiteSpace(path);
     return this;
   }
 
