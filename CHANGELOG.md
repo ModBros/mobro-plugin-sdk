@@ -20,6 +20,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 * Text metric values that are JSON or XML are stored as no value, as MoBro sends them as no value
 * The JSON schemas of the plugin config use JSON Schema 2020-12 instead of draft-07
+* Expanded the API documentation: plugin lifecycle and constructor injection, registration and value update rules,
+  what happens when a scheduled task fails, the supported settings value types and the exceptions of the services
+  and builders
 
 ### Fixed
 

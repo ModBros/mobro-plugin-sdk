@@ -13,7 +13,9 @@ public readonly record struct MetricValue
   /// Creates a new metric value
   /// </summary>
   /// <param name="id">The id of the metric this value belongs to</param>
-  /// <param name="timestamp">The date and time the value was recorded or measured at in UTC</param>
+  /// <param name="timestamp">The date and time the value was recorded or measured at in UTC. The timestamp is
+  /// stored as is and not converted, so a local time is treated as UTC. Use the <see cref="DateTimeOffset"/> overload
+  /// for local times.</param>
   /// <param name="value">The new value of the metric</param>
   public MetricValue(string id, DateTime timestamp, object? value)
   {
