@@ -119,6 +119,7 @@ public sealed class MetricBuilder :
   /// <inheritdoc />
   public IBuildStage OfGroup(Group group)
   {
+    ArgumentNullException.ThrowIfNull(group);
     _groupId = group.Id;
     return this;
   }
@@ -281,6 +282,7 @@ public sealed class MetricBuilder :
     /// </summary>
     /// <param name="group">The <see cref="Group"/></param>
     /// <returns>The next building stage</returns>
+    /// <exception cref="System.ArgumentNullException"><paramref name="group"/> is null.</exception>
     public IBuildStage OfGroup(Group group);
 
     /// <summary>

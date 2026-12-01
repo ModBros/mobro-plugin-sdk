@@ -367,4 +367,17 @@ public class BuilderTests
     Assert.Equal("token", read.Name);
     Assert.Equal("^[a-z]+$", read.Regex);
   }
+
+  [Fact]
+  public void MetricOfNullGroupThrows()
+  {
+    var stage = MoBroItem
+      .CreateMetric()
+      .WithId("metric")
+      .WithLabel("label")
+      .OfType(CoreMetricType.Numeric)
+      .OfNoCategory();
+
+    Assert.Throws<ArgumentNullException>(() => stage.OfGroup((MoBro.Plugin.SDK.Models.Categories.Group)null!));
+  }
 }
