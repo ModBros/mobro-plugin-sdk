@@ -5,16 +5,27 @@
 [![MoBro](https://img.shields.io/badge/-MoBro-red.svg)](https://mobro.app)
 [![Discord](https://img.shields.io/discord/620204412706750466.svg?color=7389D8&labelColor=6A7EC2&logo=discord&logoColor=ffffff&style=flat-square)](https://discord.com/invite/DSNX4ds)
 
-This is the official repository for the MoBro Plugin SDK.  
-The SDK is used to develop plugins for [MoBro](https://mobro.app).
+The official SDK to develop plugins for [MoBro](https://mobro.app) in C#. Plugins read data from hardware sensors,
+programs or web APIs and provide it to MoBro as metrics. They can also provide actions that users trigger from their
+dashboards.
 
-## Developer documentation
+This page is a short overview. For the details, see the developer documentation:
 
-Detailed developer documentation on how to use the SDK can be found
-on [developer.mobro.app](https://developer.mobro.app).
+- [Introduction](https://developer.mobro.app/plugins/intro/)
+- [Create your first plugin](https://developer.mobro.app/plugins/getting-started/setup/)
+- [Test a plugin](https://developer.mobro.app/plugins/in-depth/local-testing/)
+- [Upgrade to a new SDK version](https://developer.mobro.app/plugins/further-resources/upgrading/)
 
-Also, feel free to visit us on our [Discord](https://discord.com/invite/DSNX4ds) server for any questions or in case you
-run into any issues.
+## Installation
+
+Requires the [.NET SDK](https://dotnet.microsoft.com/download) 10.0 or later, and Windows 10 or 11 (x64).
+
+```
+dotnet add package MoBro.Plugin.SDK
+```
+
+Instead of starting from scratch, you can use the [plugin template](https://github.com/ModBros/mobro-plugin-template)
+or look at the [example plugins](https://developer.mobro.app/plugins/further-resources/examples/).
 
 ## Quick start
 
@@ -47,9 +58,13 @@ public sealed class Plugin(IMoBroService service, IMoBroScheduler scheduler) : I
 }
 ```
 
-To run and test the plugin locally without MoBro, e.g. from a console project:
+### Run it locally
+
+You can run and debug a plugin without MoBro, for example from a console project:
 
 ```csharp
+using MoBro.Plugin.SDK;
+
 using var plugin = MoBroPluginBuilder
   .Create<Plugin>()
   .WithSetting("some_setting", "value")
@@ -58,17 +73,33 @@ using var plugin = MoBroPluginBuilder
 Console.ReadLine();
 ```
 
+The SDK then logs the registered items and metric values to the console.
+
+### Run it in MoBro
+
+Add a [`mobro_plugin_config.json`](https://developer.mobro.app/plugins/in-depth/json-config/) file to the project and
+[prepare the project file](https://developer.mobro.app/plugins/getting-started/setup/). Then install the plugin with the
+[MoBro Plugin CLI](https://github.com/ModBros/mobro-plugin-cli):
+
+```
+mobro install .
+```
+
+The CLI also packs plugins and
+[publishes them to the marketplace](https://developer.mobro.app/plugins/in-depth/marketplace/).
+
 ## Packages
 
-This repository is split into two projects, resulting in two separate packages:
+| Package                 | Content                                                                                       |
+|-------------------------|-----------------------------------------------------------------------------------------------|
+| `MoBro.Plugin.SDK`      | The package to reference in a plugin. Contains the core and the tools to run a plugin locally |
+| `MoBro.Plugin.SDK.Core` | Only the interfaces and types that MoBro needs to load a plugin. Has no dependencies          |
 
-### MoBro.Plugin.SDK
+## Support
 
-This is the primary package you should include when creating a plugin for MoBro. It includes the `MoBro.Plugin.SDK.Core`
-package and additional developer tools for running and testing a plugin locally without needing to install it in the
-MoBro application.
+Questions or problems? Visit us on [Discord](https://discord.com/invite/DSNX4ds). For changes between versions, see the
+[changelog](https://github.com/ModBros/mobro-plugin-sdk/blob/main/CHANGELOG.md).
 
-### MoBro.Plugin.SDK.Core
+## License
 
-This is the 'core' part of the MoBro plugin SDK and contains only the necessary interfaces and types required for a
-plugin to be loaded. This package has no additional dependencies and is included in and used by MoBro to load plugins.
+[MIT](https://github.com/ModBros/mobro-plugin-sdk/blob/main/LICENSE)
