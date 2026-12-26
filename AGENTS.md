@@ -44,8 +44,8 @@ flowchart LR
 - **Core type or category:** the enum name in lower case is the id, so renaming a value breaks plugins. A new
   `CoreMetricType` also needs its value type in `CoreMetricTypeExtensions`, and MoBro has to know every new value.
 - **Settings field or plugin config:** update the JSON schemas in `SDK.Json/mobro-plugin-config`. They describe the
-  `mobro_plugin_config.json` file of a plugin and must match what MoBro accepts. `JsonSchemaTests` only checks that
-  every settings field type has a schema.
+  `mobro_plugin_config.json` file of a plugin and must match what MoBro and the plugin CLI (`PluginMetaDataReader`)
+  accept. `JsonSchemaTests` only checks that every settings field type has a schema, and the values of `platforms`.
 
 ## Items and values
 
