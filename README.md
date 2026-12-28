@@ -85,6 +85,9 @@ Add a [`mobro_plugin_config.json`](https://developer.mobro.app/plugins/in-depth/
 mobro install .
 ```
 
+If the plugin also runs on Linux, add `"platforms": ["windows", "linux"]` to the configuration file. The CLI then builds
+one package for both. Without it, the plugin counts as made for Windows.
+
 The CLI also packs plugins and
 [publishes them to the marketplace](https://developer.mobro.app/plugins/in-depth/marketplace/).
 

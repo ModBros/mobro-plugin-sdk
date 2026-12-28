@@ -51,6 +51,19 @@
       "default": "AdminBackground",
       "description": "The context in which the plugin process will be executed."
     },
+    "platforms": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "windows",
+          "linux"
+        ]
+      },
+      "minItems": 1,
+      "uniqueItems": true,
+      "description": "The operating systems the plugin runs on. It can't be installed on the others. If not set, the plugin counts as made for Windows and can still be tried on Linux."
+    },
     "homepage": {
       "type": ["string", "null"],
       "maxLength": 128,

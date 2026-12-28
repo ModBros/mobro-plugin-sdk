@@ -34,6 +34,22 @@ public class JsonSchemaTests
     }
   }
 
+  [Fact]
+  public void PlatformsAreOptionalButRestrictedTest()
+  {
+    using var schema = JsonDocument.Parse(
+      File.ReadAllText(Path.Combine(FindSchemaDirectory(), "mobro-plugin-config.schema.json")));
+    var platforms = schema.RootElement.GetProperty("properties").GetProperty("platforms");
+
+    // the values that MoBro and the plugin CLI accept
+    Assert.Equal(["windows", "linux"],
+      platforms.GetProperty("items").GetProperty("enum").EnumerateArray().Select(e => e.GetString()));
+    Assert.Equal(1, platforms.GetProperty("minItems").GetInt32());
+    Assert.True(platforms.GetProperty("uniqueItems").GetBoolean());
+    Assert.DoesNotContain("platforms",
+      schema.RootElement.GetProperty("required").EnumerateArray().Select(e => e.GetString()));
+  }
+
   private static string FindSchemaDirectory()
   {
     for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir != null; dir = dir.Parent)
